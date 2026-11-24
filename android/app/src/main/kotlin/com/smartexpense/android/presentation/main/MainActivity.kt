@@ -1,9 +1,15 @@
 package com.smartexpense.android.presentation.main
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -44,6 +50,22 @@ class MainActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
 
+            val notifPermissionLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission()
+            ) { _ -> }
+
+            LaunchedEffect(Unit) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val granted = ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (!granted) {
+                        notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+            }
+
             var currentTheme by remember { mutableStateOf(ThemeManager.getAccentColor(context)) }
             var accentColor by remember { mutableStateOf(currentTheme.composeColor) }
             var accentBrush by remember { mutableStateOf(currentTheme.composeBrush) }
@@ -54,6 +76,7 @@ class MainActivity : ComponentActivity() {
                 // Xác định start destination: nếu đã có token thì vào Camera, không thì Login
                 val isLoggedIn = UserManager.getToken(context) != null
                 val startDestination = if (isLoggedIn) Screen.MainFlow.route else Screen.Login.route
+                val initialTab = intent?.getIntExtra("target_tab", 2) ?: 2
 
                 Box(
                     modifier = Modifier
@@ -94,6 +117,7 @@ class MainActivity : ComponentActivity() {
                     AppNavHost(
                         navController = navController,
                         startDestination = startDestination,
+                        initialTab = initialTab,
                         modifier = Modifier.fillMaxSize(),
                         onThemeUpdated = {
                             currentTheme = ThemeManager.getAccentColor(context)

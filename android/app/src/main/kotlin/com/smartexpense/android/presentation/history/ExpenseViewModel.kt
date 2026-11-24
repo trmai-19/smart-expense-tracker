@@ -39,6 +39,10 @@ class ExpenseViewModel(
         _error.value = null
     }
 
+    fun resetCreateSuccess() {
+        _createSuccess.value = false
+    }
+
     fun fetchExpenses() {
         _isLoading.value = true
         viewModelScope.launch {

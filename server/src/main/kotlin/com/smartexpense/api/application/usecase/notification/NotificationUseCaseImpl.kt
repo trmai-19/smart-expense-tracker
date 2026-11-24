@@ -8,6 +8,7 @@ import com.smartexpense.api.domain.repository.NotificationRepository
 import com.smartexpense.api.domain.repository.UserRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDateTime
 import java.util.UUID
 
 @Service
@@ -22,7 +23,18 @@ class NotificationUseCaseImpl(
             .map { mapToDto(it) }
     }
 
-    @Transactional
+    override fun createNotification(email: String, type: String, content: String): NotificationResponseDto {
+        val user = getUserByEmail(email)
+        val notification = Notification(
+            userId = user.id!!,
+            type = type,
+            content = content,
+            isRead = false,
+            createdAt = LocalDateTime.now()
+        )
+        return mapToDto(notificationRepository.save(notification))
+    }
+
     override fun markAsRead(email: String, notificationId: UUID) {
         val user = getUserByEmail(email)
         val notification = notificationRepository.findByIdAndUserId(notificationId, user.id!!)

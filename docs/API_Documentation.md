@@ -31,9 +31,14 @@
 ## 3. Expense API
 - `GET /api/expenses`: Lấy danh sách lịch sử chi tiêu, sắp xếp từ mới đến cũ (Yêu cầu JWT Token).
 - `POST /api/expenses`: Tạo mới một hoá đơn chi tiêu cơ bản (Body: `amount`, `category`, `photoUrl`, `caption`, `expenseDate`) (Yêu cầu JWT Token).
+  - Tự động tính toán và cập nhật chuỗi ngày `streakDays` của người dùng dựa trên khoản chi tiêu gần nhất.
+  - Tự động kiểm tra hạn mức ngày (`Daily Budget Alert`) và hạn mức 80% tháng (`Monthly 80% Budget Alert`) để sinh thông báo cảnh báo vào bảng `notifications`.
+- `POST /api/expenses/analyze`: Upload ảnh hóa đơn + caption để Gemini AI tự động bóc tách `amount` và `category` (Yêu cầu JWT Token).
+- `GET /api/expenses/statistics`: Thống kê chi tiêu theo kỳ (`WEEK`, `MONTH`, `YEAR`, `CUSTOM`) (Yêu cầu JWT Token).
 
 ## 4. Notification API
 - `GET /api/notifications`: Lấy danh sách thông báo của user, sắp xếp từ mới đến cũ (Yêu cầu JWT Token).
+- `POST /api/notifications`: Tạo thông báo mới cho user (Body: `type`, `content`) (Yêu cầu JWT Token).
 - `PATCH /api/notifications/{id}/read`: Đánh dấu một thông báo cụ thể là "Đã đọc" (Yêu cầu JWT Token).
 - `PATCH /api/notifications/read-all`: Đánh dấu tất cả thông báo của user là "Đã đọc" (Yêu cầu JWT Token).
 

@@ -6,21 +6,26 @@ import com.smartexpense.api.application.dto.response.*
 import com.smartexpense.api.application.port.`in`.ExpenseUseCase
 import com.smartexpense.api.application.port.`in`.FileUseCase
 import com.smartexpense.api.domain.model.Expense
+import com.smartexpense.api.domain.model.Notification
 import com.smartexpense.api.domain.model.User
 import com.smartexpense.api.domain.repository.ExpenseRepository
+import com.smartexpense.api.domain.repository.NotificationRepository
 import com.smartexpense.api.domain.repository.UserRepository
 import com.smartexpense.api.infrastructure.ai.GeminiClient
 import org.springframework.stereotype.Service
 import org.springframework.web.multipart.MultipartFile
+import java.math.BigDecimal
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.time.DayOfWeek
+import java.time.YearMonth
+import java.util.Locale
 
 @Service
 class ExpenseUseCaseImpl(
     private val expenseRepository: ExpenseRepository,
     private val userRepository: UserRepository,
+    private val notificationRepository: NotificationRepository,
     private val fileUseCase: FileUseCase,
     private val geminiClient: GeminiClient,
     private val objectMapper: ObjectMapper
@@ -34,17 +39,111 @@ class ExpenseUseCaseImpl(
 
     override fun createExpense(email: String, request: ExpenseRequestDto): ExpenseResponseDto {
         val user = getUserByEmail(email)
+        val existingExpenses = expenseRepository.findAllByUserIdOrderByExpenseDateDesc(user.id!!)
 
+        // 1. Tính toán Chuỗi ngày (Streak Days) tự động dựa trên khoản chi tiêu gần nhất
+        val currentExpenseDate = request.expenseDate.toLocalDate()
+        val lastExpenseDate = existingExpenses.maxByOrNull { it.expenseDate }?.expenseDate?.toLocalDate()
+        val currentStreak = user.streakDays ?: 0
+
+        val updatedStreak = when {
+            lastExpenseDate == null -> 1
+            lastExpenseDate.isEqual(currentExpenseDate.minusDays(1)) -> currentStreak + 1
+            lastExpenseDate.isEqual(currentExpenseDate) -> if (currentStreak <= 0) 1 else currentStreak
+            lastExpenseDate.isBefore(currentExpenseDate.minusDays(1)) -> 1
+            else -> if (currentStreak <= 0) 1 else currentStreak
+        }
+
+        if (updatedStreak != user.streakDays) {
+            userRepository.save(
+                user.copy(
+                    streakDays = updatedStreak,
+                    updatedAt = LocalDateTime.now()
+                )
+            )
+        }
+
+        // 2. Lưu khoản chi tiêu mới
         val newExpense = Expense(
-            userId = user.id!!,
+            userId = user.id,
             amount = request.amount,
             category = request.category,
             photoUrl = request.photoUrl,
             caption = request.caption,
-            expenseDate = request.expenseDate
+            expenseDate = request.expenseDate,
+            createdAt = LocalDateTime.now(),
+            updatedAt = LocalDateTime.now()
         )
+        val savedExpense = expenseRepository.save(newExpense)
 
-        return mapToDto(expenseRepository.save(newExpense))
+        // 3. Kiểm tra Hạn mức ngày & Hạn mức 80% tháng để lưu thông báo cảnh báo
+        val budgetDecimal = user.monthlyBudget ?: BigDecimal.ZERO
+        if (budgetDecimal > BigDecimal.ZERO) {
+            val monthlyBudget = budgetDecimal.toDouble()
+            val yearMonth = YearMonth.from(currentExpenseDate)
+            val daysInMonth = yearMonth.lengthOfMonth()
+            val dailyBudget = monthlyBudget / daysInMonth
+
+            val allExpenses = existingExpenses + savedExpense
+
+            // Loại 2: Daily Budget Alert (Tổng chi trong ngày > Hạn mức mỗi ngày)
+            val todayTotal = allExpenses
+                .filter { it.expenseDate.toLocalDate().isEqual(currentExpenseDate) }
+                .sumOf { it.amount }
+                .toDouble()
+
+            if (todayTotal > dailyBudget) {
+                notificationRepository.save(
+                    Notification(
+                        userId = user.id,
+                        type = "BUDGET_ALERT",
+                        content = "Cảnh báo vượt hạn mức ngày ⚠️: Hôm nay bạn đã chi ${formatVnd(todayTotal.toLong())}, vượt hạn mức mỗi ngày (${formatVnd(dailyBudget.toLong())}/ngày).",
+                        isRead = false,
+                        createdAt = LocalDateTime.now()
+                    )
+                )
+            }
+
+            // Loại 3: Monthly 80% Budget Alert
+            // Điều kiện: Tổng chi tháng > 80% hạn mức tháng VÀ (Số tiền còn lại / Số ngày còn lại) < Hạn mức mỗi ngày
+            val monthlyTotal = allExpenses
+                .filter {
+                    val d = it.expenseDate.toLocalDate()
+                    d.year == currentExpenseDate.year && d.month == currentExpenseDate.month
+                }
+                .sumOf { it.amount }
+                .toDouble()
+
+            if (monthlyTotal > 0.8 * monthlyBudget) {
+                val remainingBudget = monthlyBudget - monthlyTotal
+                val remainingDays = daysInMonth - currentExpenseDate.dayOfMonth
+                val isUnsafePace = if (remainingDays <= 0) {
+                    remainingBudget < dailyBudget
+                } else {
+                    (remainingBudget / remainingDays) < dailyBudget
+                }
+
+                if (isUnsafePace) {
+                    val safeDaily = if (remainingDays <= 0) remainingBudget else (remainingBudget / remainingDays)
+                    notificationRepository.save(
+                        Notification(
+                            userId = user.id,
+                            type = "BUDGET_WARNING",
+                            content = "Cảnh báo ngân sách tháng (80%) 🚨: Tổng chi tháng đã đạt ${formatVnd(monthlyTotal.toLong())} / ${formatVnd(monthlyBudget.toLong())}. Ngân sách an toàn mỗi ngày còn lại (${formatVnd(safeDaily.coerceAtLeast(0.0).toLong())}/ngày) thấp hơn hạn mức ngày (${formatVnd(dailyBudget.toLong())}/ngày)!",
+                            isRead = false,
+                            createdAt = LocalDateTime.now()
+                        )
+                    )
+                }
+            }
+        }
+
+        return mapToDto(savedExpense)
+    }
+
+    private fun formatVnd(amount: Long): String {
+        val symbols = DecimalFormatSymbols(Locale("vi", "VN")).apply { groupingSeparator = '.' }
+        return "${DecimalFormat("#,###", symbols).format(amount)} ₫"
     }
 
     override fun analyzeExpense(email: String, file: MultipartFile, caption: String?): AnalyzeExpenseResponseDto {
@@ -87,8 +186,13 @@ class ExpenseUseCaseImpl(
                 }
                 "CUSTOM" -> {
                     if (fromDate != null && toDate != null) {
-                        val from = LocalDateTime.parse(fromDate)
-                        val to = LocalDateTime.parse(toDate)
+                        val from = LocalDateTime.parse(fromDate).toLocalDate().atStartOfDay()
+                        val toParsed = LocalDateTime.parse(toDate)
+                        val to = if (toParsed.hour == 0 && toParsed.minute == 0 && toParsed.second == 0) {
+                            toParsed.toLocalDate().atTime(23, 59, 59, 999_999_999)
+                        } else {
+                            toParsed
+                        }
                         val d = it.expenseDate
                         d in from..to
                     } else true
@@ -129,6 +233,15 @@ class ExpenseUseCaseImpl(
                 for (i in 1..12) {
                     val sum = filtered.filter { it.expenseDate.monthValue == i }.sumOf { it.amount }.toDouble()
                     bars.add(BarEntryDto("T$i", sum))
+                }
+            }
+            "CUSTOM" -> {
+                val byDate = filtered
+                    .groupBy { it.expenseDate.toLocalDate() }
+                    .toSortedMap()
+                for ((date, list) in byDate) {
+                    val label = "${date.dayOfMonth}/${date.monthValue}"
+                    bars.add(BarEntryDto(label, list.sumOf { it.amount }.toDouble()))
                 }
             }
         }

@@ -39,7 +39,13 @@ class ProfileViewModel(
         }
     }
 
-    fun updateProfile(displayName: String?, avatarUrl: String?, monthlyBudget: Double?, themeColor: String?) {
+    fun updateProfile(
+        displayName: String?,
+        avatarUrl: String?,
+        monthlyBudget: Double?,
+        themeColor: String?,
+        onSuccess: ((UserProfileResponseDto) -> Unit)? = null
+    ) {
         _isLoading.value = true
         viewModelScope.launch {
             val result = updateMeUseCase.execute(displayName, avatarUrl, monthlyBudget, themeColor)
@@ -47,6 +53,7 @@ class ProfileViewModel(
             result.onSuccess {
                 _userProfile.value = it
                 _updateSuccess.value = true
+                onSuccess?.invoke(it)
             }.onFailure {
                 _error.value = it.message ?: "Lỗi không xác định"
             }

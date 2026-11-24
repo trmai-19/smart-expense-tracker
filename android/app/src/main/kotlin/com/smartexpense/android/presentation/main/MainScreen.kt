@@ -44,25 +44,39 @@ import kotlinx.coroutines.launch
 @Composable
 fun MainScreen(
     navController: NavController,
+    initialTab: Int = 2,
     onAccentColorChanged: () -> Unit
 ) {
     val context = LocalContext.current
     val accentColor = ThemeManager.getAccentComposeColor(context)
     // 4 tabs: Widget(0), Stats(1), Camera(2), Chat(3)
-    val pagerState = rememberPagerState(initialPage = 2) { 4 }
+    val pagerState = rememberPagerState(initialPage = initialTab.coerceIn(0, 3)) { 4 }
     val coroutineScope = rememberCoroutineScope()
 
     var showNotifications by remember { mutableStateOf(false) }
     var showThemePicker by remember { mutableStateOf(false) }
 
     val expenseViewModel: ExpenseViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = com.smartexpense.android.di.ViewModelFactory.getInstance())
+    val notificationViewModel: com.smartexpense.android.presentation.notification.NotificationViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = com.smartexpense.android.di.ViewModelFactory.getInstance())
 
     LaunchedEffect(Unit) {
         expenseViewModel.fetchExpenses()
+        notificationViewModel.fetchNotifications()
     }
+
+    val notificationsState by notificationViewModel.notifications.observeAsState(emptyList())
+    val hasUnreadNotifications = notificationsState.any { !it.isRead }
 
     val expensesState by expenseViewModel.expenses.observeAsState(emptyList())
     val expenses = expensesState ?: emptyList()
+
+    LaunchedEffect(expenses) {
+        if (expenses.isNotEmpty()) {
+            com.smartexpense.android.presentation.util.UserManager.setTotalBillsCount(context, expenses.size)
+            val newestDate = expenses.first().expenseDate.take(10)
+            com.smartexpense.android.presentation.util.UserManager.setLastExpenseDate(context, newestDate)
+        }
+    }
     var selectedCategory by remember { mutableStateOf("Tất cả") }
     val categories = listOf("Tất cả") + expenses.map { it.category }.distinct().sorted()
     val filtered = if (selectedCategory == "Tất cả") expenses else expenses.filter { it.category == selectedCategory }
@@ -200,17 +214,29 @@ fun MainScreen(
                     }
                 }
 
-                // Bell
-                IconButton(
-                    onClick = { showNotifications = true },
-                    modifier = Modifier.background(SurfaceCard, CircleShape)
-                ) {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_notifications),
-                        contentDescription = "Thông báo",
-                        tint = androidx.compose.ui.graphics.Color.White,
-                        modifier = Modifier.size(28.dp)
-                    )
+                // Bell with Red Dot Badge
+                Box {
+                    IconButton(
+                        onClick = { showNotifications = true },
+                        modifier = Modifier.background(SurfaceCard, CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_notifications),
+                            contentDescription = "Thông báo",
+                            tint = androidx.compose.ui.graphics.Color.White,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    if (hasUnreadNotifications) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .align(Alignment.TopEnd)
+                                .offset(x = (-4).dp, y = 4.dp)
+                                .clip(CircleShape)
+                                .background(com.smartexpense.android.ui.theme.ErrorColor)
+                        )
+                    }
                 }
             }
         },
@@ -254,12 +280,15 @@ fun MainScreen(
                             }
                         }
                     )
-                    1 -> DashboardScreen()
+                    1 -> DashboardScreen(refreshTrigger = expenses.size)
                     2 -> Box(modifier = Modifier.fillMaxSize()) {
                         CameraScreen(
                             verticalPagerState = verticalPagerState,
                             expenses = filtered,
-                            expenseViewModel = expenseViewModel
+                            expenseViewModel = expenseViewModel,
+                            onExpenseCreated = {
+                                notificationViewModel.fetchNotifications()
+                            }
                         )
                     }
                     3 -> ChatScreen()
@@ -269,7 +298,15 @@ fun MainScreen(
     }
 
     if (showNotifications) {
-        NotificationSheet(onDismiss = { showNotifications = false })
+        NotificationSheet(
+            onDismiss = { showNotifications = false },
+            onNavigateToTab = { targetTab ->
+                coroutineScope.launch {
+                    pagerState.animateScrollToPage(targetTab)
+                }
+            },
+            notificationViewModel = notificationViewModel
+        )
     }
 
     if (showThemePicker) {

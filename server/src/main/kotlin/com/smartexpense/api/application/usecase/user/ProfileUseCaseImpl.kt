@@ -6,6 +6,7 @@ import com.smartexpense.api.application.port.`in`.ProfileUseCase
 import com.smartexpense.api.domain.model.User
 import com.smartexpense.api.domain.repository.UserRepository
 import org.springframework.stereotype.Service
+import java.math.BigDecimal
 import java.time.LocalDateTime
 
 @Service
@@ -39,7 +40,7 @@ class ProfileUseCaseImpl(
         email = user.email,
         displayName = user.displayName,
         avatarUrl = user.avatarUrl,
-        monthlyBudget = user.monthlyBudget,
+        monthlyBudget = user.monthlyBudget ?: BigDecimal.ZERO,
         streakDays = user.streakDays ?: 0,
         themeColor = user.themeColor ?: "#FFE600"
     )

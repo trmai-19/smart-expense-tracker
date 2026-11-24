@@ -1,6 +1,19 @@
 package com.smartexpense.android.presentation.notification
 
+import android.content.Context
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
 import com.smartexpense.android.data.model.NotificationItem
+import com.smartexpense.android.data.remote.dto.response.ExpenseResponseDto
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 class NotificationManager private constructor() {
 
@@ -11,6 +24,9 @@ class NotificationManager private constructor() {
     }
 
     companion object {
+        private const val WORK_DAILY_REMINDER = "set_daily_streak_reminder"
+        private const val WORK_BUDGET_ALERT = "set_budget_alert_check"
+
         @Volatile
         private var instance: NotificationManager? = null
 
@@ -18,6 +34,82 @@ class NotificationManager private constructor() {
             return instance ?: synchronized(this) {
                 instance ?: NotificationManager().also { instance = it }
             }
+        }
+
+        /**
+         * Lên lịch Daily Reminder vào 20:00 hằng ngày bằng WorkManager.
+         */
+        fun scheduleDailyReminder(context: Context) {
+            val now = Calendar.getInstance()
+            val target = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 20)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+                if (!after(now)) {
+                    add(Calendar.DAY_OF_MONTH, 1)
+                }
+            }
+
+            val initialDelayMs = (target.timeInMillis - now.timeInMillis).coerceAtLeast(0L)
+
+            val dailyRequest = PeriodicWorkRequestBuilder<DailyReminderWorker>(24, TimeUnit.HOURS)
+                .setInitialDelay(initialDelayMs, TimeUnit.MILLISECONDS)
+                .addTag(WORK_DAILY_REMINDER)
+                .build()
+
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                WORK_DAILY_REMINDER,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                dailyRequest
+            )
+        }
+
+        /**
+         * Kiểm tra điều kiện Daily Budget Alert và Monthly 80% Budget Alert qua WorkManager
+         * mỗi khi người dùng thêm mới một khoản chi tiêu thành công.
+         */
+        fun checkAndTriggerBudgetAlerts(
+            context: Context,
+            expenses: List<ExpenseResponseDto>,
+            monthlyBudget: Long
+        ) {
+            if (monthlyBudget <= 0L) return
+
+            val now = Date()
+            val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(now)
+            val yearMonthStr = SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(now)
+
+            val calendar = Calendar.getInstance()
+            val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
+            val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
+
+            val todayTotal = expenses
+                .filter { it.expenseDate.startsWith(todayStr) }
+                .sumOf { it.amount }
+
+            val monthlyTotal = expenses
+                .filter { it.expenseDate.startsWith(yearMonthStr) }
+                .sumOf { it.amount }
+
+            val inputData = workDataOf(
+                BudgetAlertWorker.KEY_TODAY_TOTAL to todayTotal,
+                BudgetAlertWorker.KEY_MONTHLY_TOTAL to monthlyTotal,
+                BudgetAlertWorker.KEY_MONTHLY_BUDGET to monthlyBudget,
+                BudgetAlertWorker.KEY_DAYS_IN_MONTH to daysInMonth,
+                BudgetAlertWorker.KEY_CURRENT_DAY to currentDay
+            )
+
+            val budgetWorkRequest = OneTimeWorkRequestBuilder<BudgetAlertWorker>()
+                .setInputData(inputData)
+                .addTag(WORK_BUDGET_ALERT)
+                .build()
+
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                WORK_BUDGET_ALERT,
+                ExistingWorkPolicy.REPLACE,
+                budgetWorkRequest
+            )
         }
     }
 
@@ -87,6 +179,10 @@ class NotificationManager private constructor() {
 
     fun getNotifications(): List<NotificationItem> {
         return ArrayList(notifications)
+    }
+
+    fun addNotification(item: NotificationItem) {
+        notifications.add(0, item)
     }
 
     fun getUnreadCount(): Int {

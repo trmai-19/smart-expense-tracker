@@ -75,8 +75,8 @@
 
 ## 5. Notifications & Alerts (Thông báo & Cảnh báo)
 
-### UC07: Nhận thông báo & Điều hướng thông minh (Notification System) - `[Chưa triển khai]`
-- **Trạng thái**: Đã chốt requirements, chờ Dev tiếp theo code.
+### UC07: Nhận thông báo & Điều hướng thông minh (Notification System) - `[Đã hoàn thành]`
+- **Trạng thái**: Đã triển khai đầy đủ bằng `WorkManager` (`DailyReminderWorker`, `BudgetAlertWorker`, `LocalNotificationHelper`) và đồng bộ Backend (`NotificationUseCaseImpl`, `ExpenseUseCaseImpl`).
 - **Actor**: Người dùng.
 - **Mô tả**: Hệ thống tự động gửi các thông báo (Local Notification) dựa trên hành vi chi tiêu của người dùng, giúp nhắc nhở và cảnh báo hạn mức.
 - **Các loại thông báo tự động**:
@@ -108,8 +108,8 @@
   2. Hộp thoại `ThemeColorBottomSheet` hiển thị bảng màu Neon.
   3. Chọn màu mong muốn → Toàn bộ nút bấm, viền avatar, số tiền, và điểm nhấn giao diện đổi màu lập tức.
 
-### UC09: Quản lý Hồ sơ & Thiết lập Hạn mức (Profile & Budget Settings) - `[Chưa triển khai tính năng đồng bộ]`
-- **Trạng thái**: UI cơ bản đã hoàn thành. Chờ Dev tiếp theo làm API tính Streak và API lưu Budget.
+### UC09: Quản lý Hồ sơ & Thiết lập Hạn mức (Profile & Budget Settings) - `[Đã hoàn thành]`
+- **Trạng thái**: Đã hoàn thành toàn bộ UI, API tính toán Streak tự động trong `ExpenseUseCaseImpl.createExpense` và đồng bộ `monthlyBudget` lên Server qua `PUT /api/users/me`.
 - **Actor**: Người dùng.
 - **Mô tả**: Xem thống kê chuỗi ngày streak, tổng số hóa đơn, tải ảnh avatar từ thiết bị, đổi tên, email và cài đặt ngân sách tháng.
 - **Tính toán Chuỗi (Streak)**: Streak được tính toán mỗi khi user thêm một hóa đơn chi tiêu:

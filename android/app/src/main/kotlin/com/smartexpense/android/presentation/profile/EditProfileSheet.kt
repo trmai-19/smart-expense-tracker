@@ -1,5 +1,6 @@
 package com.smartexpense.android.presentation.profile
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,12 +12,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.smartexpense.android.di.ViewModelFactory
 import com.smartexpense.android.presentation.util.UserManager
 import com.smartexpense.android.ui.theme.*
 
@@ -24,19 +28,37 @@ import com.smartexpense.android.ui.theme.*
 @Composable
 fun EditProfileSheet(
     onDismiss: () -> Unit,
-    onProfileUpdated: () -> Unit
+    onProfileUpdated: () -> Unit,
+    profileViewModel: ProfileViewModel = viewModel(factory = ViewModelFactory.getInstance())
 ) {
     val context = LocalContext.current
     val accentColor = LocalAccentColor.current
 
-    var name by remember { mutableStateOf(UserManager.getUserName(context)) }
-    var email by remember { mutableStateOf(UserManager.getUserEmail(context)) }
+    val userProfile by profileViewModel.userProfile.observeAsState()
+    val isLoading by profileViewModel.isLoading.observeAsState(false)
+    val error by profileViewModel.error.observeAsState()
+
+    var name by remember(userProfile) {
+        mutableStateOf(userProfile?.displayName ?: UserManager.getUserName(context))
+    }
+    var email by remember(userProfile) {
+        mutableStateOf(userProfile?.email ?: UserManager.getUserEmail(context))
+    }
     var phone by remember { mutableStateOf(UserManager.getUserPhone(context)) }
-    var budget by remember { mutableStateOf(UserManager.getMonthlyBudget(context).toString()) }
+    var budget by remember(userProfile) {
+        val currentBudget = userProfile?.monthlyBudget?.toLong() ?: UserManager.getMonthlyBudget(context)
+        mutableStateOf(currentBudget.toString())
+    }
     var selectedEmoji by remember { mutableStateOf(UserManager.getAvatarEmoji(context)) }
 
     var nameError by remember { mutableStateOf<String?>(null) }
     var budgetError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(error) {
+        error?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     val emojis = listOf("✨", "👑", "🚀", "🐱", "🔥", "🎯", "💰", "🍔")
 
@@ -161,7 +183,8 @@ fun EditProfileSheet(
                 Button(
                     onClick = {
                         if (name.isBlank()) { nameError = "Vui lòng nhập tên"; return@Button }
-                        val budgetLong = budget.toLongOrNull()
+                        val cleanedBudget = budget.replace(".", "").replace(",", "").trim()
+                        val budgetLong = cleanedBudget.toLongOrNull()
                         if (budgetLong == null || budgetLong <= 0) {
                             budgetError = "Ngân sách không hợp lệ"; return@Button
                         }
@@ -172,13 +195,30 @@ fun EditProfileSheet(
                         UserManager.setAvatarEmoji(context, selectedEmoji)
                         UserManager.setMonthlyBudget(context, budgetLong)
 
-                        onProfileUpdated()
+                        profileViewModel.updateProfile(
+                            displayName = name.trim(),
+                            avatarUrl = userProfile?.avatarUrl,
+                            monthlyBudget = budgetLong.toDouble(),
+                            themeColor = userProfile?.themeColor,
+                            onSuccess = {
+                                onProfileUpdated()
+                            }
+                        )
                     },
+                    enabled = !isLoading,
                     modifier = Modifier.weight(1f).height(52.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = accentColor)
                 ) {
-                    Text("Lưu", color = Background)
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            color = Background,
+                            modifier = Modifier.size(22.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("Lưu", color = Background)
+                    }
                 }
             }
         }

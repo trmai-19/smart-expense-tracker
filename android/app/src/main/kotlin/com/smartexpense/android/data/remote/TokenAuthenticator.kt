@@ -13,6 +13,10 @@ class TokenAuthenticator(private val tokenManager: TokenManager) : Authenticator
 
     @Synchronized
     override fun authenticate(route: Route?, response: Response): Request? {
+        if (responseCount(response) >= 2) {
+            return null
+        }
+
         // If the request itself was a refresh token request, and it failed with 401, don't try to refresh again
         if (response.request.url.encodedPath.endsWith("/api/auth/refresh")) {
             tokenManager.clearToken()
@@ -54,5 +58,15 @@ class TokenAuthenticator(private val tokenManager: TokenManager) : Authenticator
         }
         
         return null
+    }
+
+    private fun responseCount(response: Response): Int {
+        var result = 1
+        var prior = response.priorResponse
+        while (prior != null) {
+            result++
+            prior = prior.priorResponse
+        }
+        return result
     }
 }

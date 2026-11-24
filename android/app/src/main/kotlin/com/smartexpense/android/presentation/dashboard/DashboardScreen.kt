@@ -263,6 +263,7 @@ private fun BarChart(
 
 @Composable
 fun DashboardScreen(
+    refreshTrigger: Int = 0,
     dashboardViewModel: DashboardViewModel = viewModel(factory = ViewModelFactory.getInstance())
 ) {
     val accentColor = LocalAccentColor.current
@@ -278,10 +279,12 @@ fun DashboardScreen(
     val currentYear = Calendar.getInstance().get(Calendar.YEAR)
     val isoFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault())
 
-    // Lần đầu mở màn hình hoặc đổi tab (trừ CUSTOM), fetch dữ liệu
-    LaunchedEffect(selectedTab) {
+    // Lần đầu mở màn hình, đổi tab (trừ CUSTOM), hoặc khi thêm chi tiêu mới -> fetch dữ liệu
+    LaunchedEffect(selectedTab, refreshTrigger) {
         if (selectedTab != PeriodTab.CUSTOM) {
             dashboardViewModel.fetchStatistics(selectedTab.id)
+        } else if (customFrom != null && customTo != null) {
+            dashboardViewModel.fetchStatistics(PeriodTab.CUSTOM.id, isoFmt.format(customFrom!!), isoFmt.format(customTo!!))
         }
     }
 

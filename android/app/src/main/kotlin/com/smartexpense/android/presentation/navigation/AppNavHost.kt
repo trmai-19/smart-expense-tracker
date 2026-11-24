@@ -21,6 +21,7 @@ import com.smartexpense.android.presentation.widget.WidgetGridScreen
 fun AppNavHost(
     navController: NavHostController,
     startDestination: String,
+    initialTab: Int = 2,
     modifier: Modifier = Modifier,
     onThemeUpdated: () -> Unit = {}
 ) {
@@ -58,6 +59,7 @@ fun AppNavHost(
         composable(Screen.MainFlow.route) {
             MainScreen(
                 navController = navController,
+                initialTab = initialTab,
                 onAccentColorChanged = { onThemeUpdated() }
             )
         }
@@ -66,6 +68,7 @@ fun AppNavHost(
         composable(Screen.Profile.route) {
             ProfileScreen(
                 onNavigateBack = { navController.popBackStack() },
+                onThemeChanged = { onThemeUpdated() },
                 onLogout = {
                     navController.navigate(Screen.Login.route) {
                         popUpTo(0) { inclusive = true }

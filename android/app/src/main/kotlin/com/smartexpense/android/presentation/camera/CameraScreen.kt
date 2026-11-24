@@ -52,6 +52,7 @@ fun CameraScreen(
     verticalPagerState: androidx.compose.foundation.pager.PagerState,
     expenses: List<com.smartexpense.android.data.remote.dto.response.ExpenseResponseDto>,
     expenseViewModel: ExpenseViewModel,
+    onExpenseCreated: () -> Unit = {},
     profileViewModel: ProfileViewModel = viewModel(factory = ViewModelFactory.getInstance())
 ) {
     val context = LocalContext.current
@@ -59,6 +60,7 @@ fun CameraScreen(
     val accentColor = LocalAccentColor.current
 
     val userProfile by profileViewModel.userProfile.observeAsState(null)
+    var pendingBudgetCheck by remember { mutableStateOf(false) }
     
     // States for Confirm Flow
     // 0: Camera, 1: Caption input, 2: Loading AI, 3: Confirm Form
@@ -110,7 +112,36 @@ fun CameraScreen(
             capturedImagePath = null
             caption = ""
             amount = ""
-            // UI will automatically update history because ExpenseViewModel fetches on success
+            val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+            com.smartexpense.android.presentation.util.UserManager.setLastExpenseDate(context, todayStr)
+            pendingBudgetCheck = true
+            profileViewModel.fetchProfile()
+            onExpenseCreated()
+            expenseViewModel.resetCreateSuccess()
+        }
+    }
+
+    LaunchedEffect(expenses, pendingBudgetCheck) {
+        if (pendingBudgetCheck && expenses.isNotEmpty()) {
+            val budget = userProfile?.monthlyBudget?.toLong()?.takeIf { it > 0 }
+                ?: com.smartexpense.android.presentation.util.UserManager.getMonthlyBudget(context)
+            com.smartexpense.android.presentation.notification.NotificationManager.checkAndTriggerBudgetAlerts(
+                context = context,
+                expenses = expenses,
+                monthlyBudget = budget
+            )
+            pendingBudgetCheck = false
+        }
+    }
+
+    LaunchedEffect(userProfile) {
+        userProfile?.let { profile ->
+            com.smartexpense.android.presentation.util.UserManager.setUserName(context, profile.displayName)
+            com.smartexpense.android.presentation.util.UserManager.setUserEmail(context, profile.email)
+            if (profile.monthlyBudget > 0) {
+                com.smartexpense.android.presentation.util.UserManager.setMonthlyBudget(context, profile.monthlyBudget.toLong())
+            }
+            com.smartexpense.android.presentation.util.UserManager.setStreakDays(context, profile.streakDays)
         }
     }
 
@@ -136,9 +167,23 @@ fun CameraScreen(
     val galleryLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        uri?.let { 
-            capturedImagePath = it.toString()
-            serverPhotoUrl = it.toString()
+        uri?.let {
+            val localFileUri = runCatching {
+                val outputDir = context.getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES) ?: context.filesDir
+                val tempFile = File(
+                    outputDir,
+                    "SET_GALLERY_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}.jpg"
+                )
+                context.contentResolver.openInputStream(it)?.use { input ->
+                    tempFile.outputStream().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                Uri.fromFile(tempFile).toString()
+            }.getOrNull() ?: it.toString()
+
+            capturedImagePath = localFileUri
+            serverPhotoUrl = localFileUri
             amount = ""
             selectedCategory = "Khác"
             caption = ""
@@ -608,7 +653,7 @@ private fun HistoryCard(
                 if (!avatarUrl.isNullOrEmpty()) {
                     AsyncImage(
                         model = if (avatarUrl.startsWith("http")) avatarUrl
-                                else "${com.smartexpense.android.data.remote.RetrofitClient.BASE_URL}$avatarUrl",
+                                else "${com.smartexpense.android.data.remote.RetrofitClient.BASE_URL.removeSuffix("/")}${if (avatarUrl.startsWith("/")) avatarUrl else "/$avatarUrl"}",
                         contentDescription = "Avatar",
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         modifier = Modifier.fillMaxSize().clip(CircleShape)

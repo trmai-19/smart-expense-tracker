@@ -7,9 +7,16 @@ import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
+
+data class CreateNotificationRequestDto(
+    val type: String,
+    val content: String
+)
 
 @RestController
 @RequestMapping("/api/notifications")
@@ -21,6 +28,15 @@ class NotificationController(
     fun getNotifications(authentication: Authentication): ResponseEntity<List<NotificationResponseDto>> {
         val email = authentication.name
         return ResponseEntity.ok(notificationUseCase.getNotifications(email))
+    }
+
+    @PostMapping
+    fun createNotification(
+        @RequestBody request: CreateNotificationRequestDto,
+        authentication: Authentication
+    ): ResponseEntity<NotificationResponseDto> {
+        val email = authentication.name
+        return ResponseEntity.ok(notificationUseCase.createNotification(email, request.type, request.content))
     }
 
     @PatchMapping("/{id}/read")

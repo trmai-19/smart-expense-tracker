@@ -14,6 +14,7 @@ object UserManager {
     private const val KEY_MONTHLY_BUDGET = "key_monthly_budget"
     private const val KEY_STREAK_DAYS = "key_streak_days"
     private const val KEY_TOTAL_BILLS = "key_total_bills"
+    private const val KEY_LAST_EXPENSE_DATE = "key_last_expense_date"
     private const val KEY_AUTH_TOKEN = "key_auth_token"
     private const val KEY_REFRESH_TOKEN = "key_auth_refresh_token"
 
@@ -106,7 +107,7 @@ object UserManager {
     }
 
     fun setMonthlyBudget(context: Context?, budget: Long) {
-        if (context == null || budget <= 0) return
+        if (context == null || budget < 0) return
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         prefs.edit().putLong(KEY_MONTHLY_BUDGET, budget).apply()
     }
@@ -120,14 +121,44 @@ object UserManager {
     }
 
     fun getStreakDays(context: Context?): Int {
-        if (context == null) return 5
+        if (context == null) return 0
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-        return prefs.getInt(KEY_STREAK_DAYS, 5)
+        return prefs.getInt(KEY_STREAK_DAYS, 0)
+    }
+
+    fun setStreakDays(context: Context?, streakDays: Int) {
+        if (context == null || streakDays < 0) return
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putInt(KEY_STREAK_DAYS, streakDays).apply()
     }
 
     fun getTotalBillsCount(context: Context?): Int {
-        if (context == null) return 24
+        if (context == null) return 0
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-        return prefs.getInt(KEY_TOTAL_BILLS, 24)
+        return prefs.getInt(KEY_TOTAL_BILLS, 0)
+    }
+
+    fun setTotalBillsCount(context: Context?, count: Int) {
+        if (context == null || count < 0) return
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putInt(KEY_TOTAL_BILLS, count).apply()
+    }
+
+    fun setLastExpenseDate(context: Context?, dateStr: String) {
+        if (context == null || dateStr.isBlank()) return
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_LAST_EXPENSE_DATE, dateStr.take(10)).apply()
+    }
+
+    fun getLastExpenseDate(context: Context?): String? {
+        if (context == null) return null
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_LAST_EXPENSE_DATE, null)
+    }
+
+    fun hasExpenseToday(context: Context?): Boolean {
+        if (context == null) return false
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(java.util.Date())
+        return getLastExpenseDate(context) == today
     }
 }

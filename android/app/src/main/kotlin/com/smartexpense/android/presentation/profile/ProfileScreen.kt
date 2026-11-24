@@ -31,6 +31,7 @@ import java.util.Locale
 fun ProfileScreen(
     onNavigateBack: () -> Unit,
     onLogout: () -> Unit,
+    onThemeChanged: () -> Unit = {},
     profileViewModel: ProfileViewModel = viewModel(factory = ViewModelFactory.getInstance())
 ) {
     val context = LocalContext.current
@@ -43,6 +44,15 @@ fun ProfileScreen(
     var showLogoutDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { profileViewModel.fetchProfile() }
+
+    LaunchedEffect(userProfile) {
+        userProfile?.let { profile ->
+            UserManager.setUserName(context, profile.displayName)
+            UserManager.setUserEmail(context, profile.email)
+            UserManager.setMonthlyBudget(context, profile.monthlyBudget.toLong())
+            UserManager.setStreakDays(context, profile.streakDays)
+        }
+    }
 
     // Local cached values
     val displayName = userProfile?.displayName ?: UserManager.getUserName(context)
@@ -159,6 +169,7 @@ fun ProfileScreen(
             currentAccent = ThemeManager.getAccentColor(context),
             onColorSelected = { color ->
                 ThemeManager.setAccentColor(context, color)
+                onThemeChanged()
                 showThemeSheet = false
             },
             onDismiss = { showThemeSheet = false }
@@ -168,6 +179,7 @@ fun ProfileScreen(
     // ── Edit profile sheet ─────────────────────────────────────────
     if (showEditSheet) {
         EditProfileSheet(
+            profileViewModel = profileViewModel,
             onDismiss = { showEditSheet = false },
             onProfileUpdated = {
                 profileViewModel.fetchProfile()

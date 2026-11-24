@@ -94,10 +94,12 @@ android/app/src/main/kotlin/com/smartexpense/android/
     │   ├── ChatBubble.kt                UI bong bóng tin nhắn (Theme sync)
     │   └── ChatMessage.kt               Model tin nhắn chat
     ├── notification/
-    │   ├── NotificationManager.kt       Quản lý dữ liệu thông báo & số lượng chưa đọc
-    │   ├── NotificationBottomSheet.kt   Modal xem thông báo & điều hướng tab
-    │   ├── NotificationList.kt          UI danh sách thông báo
-    │   └── NotificationItem.kt          Model thông báo hệ thống
+    │   ├── NotificationManager.kt       Quản lý dữ liệu thông báo & lập lịch WorkManager
+    │   ├── LocalNotificationHelper.kt   Khởi tạo NotificationChannel & hiển thị Local Notification
+    │   ├── DailyReminderWorker.kt       CoroutineWorker nhắc nhở giữ Streak lúc 20:00 hằng ngày
+    │   ├── BudgetAlertWorker.kt         CoroutineWorker cảnh báo vượt hạn mức ngày & 80% tháng
+    │   ├── NotificationSheet.kt         Modal xem thông báo & điều hướng tab thông minh
+    │   └── NotificationViewModel.kt     ViewModel đồng bộ thông báo với Backend
     ├── profile/
     │   ├── ProfileScreen.kt             Màn hình hồ sơ, thống kê Streak/Hóa đơn/Ngân sách
     │   └── EditProfileBottomSheet.kt    Modal đổi ảnh avatar, tên, email, hạn mức tháng
