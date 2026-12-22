@@ -52,7 +52,7 @@ gemini:
 # Đăng nhập bằng Google: Web Client ID tạo trên Google Cloud Console (OAuth 2.0)
 # Để trống thì chức năng đăng nhập Google trả lỗi "chưa cấu hình", các chức năng khác vẫn chạy bình thường.
 google:
-  client-id: ${GOOGLE_CLIENT_ID:}
+  client-id: ${GOOGLE_CLIENT_ID:776323701795-hl2pfsgvsdojio5hpssnhg7qij9s0ofn.apps.googleusercontent.com}
 
 # Tài khoản quản trị viên cho trang web admin (http://localhost:8080/admin/)
 admin:

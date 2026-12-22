@@ -7,5 +7,5 @@
         Phải TRÙNG với GOOGLE_CLIENT_ID trong server/secrets.properties.
         Client ID không phải bí mật (khác với client secret), nên có thể nằm trong mã nguồn.
     -->
-    <string name="google_web_client_id" translatable="false"></string>
+    <string name="google_web_client_id" translatable="false">776323701795-hl2pfsgvsdojio5hpssnhg7qij9s0ofn.apps.googleusercontent.com</string>
 </resources>
