@@ -45,6 +45,9 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -55,6 +58,7 @@ fun CameraScreen(
     profileViewModel: ProfileViewModel = viewModel(factory = ViewModelFactory.getInstance())
 ) {
     val context = LocalContext.current
+    val galleryScope = rememberCoroutineScope()
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val accentColor = LocalAccentColor.current
 
@@ -107,10 +111,15 @@ fun CameraScreen(
     LaunchedEffect(createSuccess) {
         if (createSuccess == true && captureState == 3) {
             captureState = 0 // return to camera
+            capturedImagePath?.let { path ->
+                val uri = Uri.parse(path)
+                if (uri.scheme == "file") uri.path?.let { File(it).delete() }
+            }
             capturedImagePath = null
             caption = ""
             amount = ""
-            // UI will automatically update history because ExpenseViewModel fetches on success
+            profileViewModel.fetchProfile()
+            expenseViewModel.resetCreateSuccess()
         }
     }
 
@@ -136,13 +145,36 @@ fun CameraScreen(
     val galleryLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        uri?.let { 
-            capturedImagePath = it.toString()
-            serverPhotoUrl = it.toString()
-            amount = ""
-            selectedCategory = "Khác"
-            caption = ""
-            captureState = 1
+        uri?.let { selectedUri ->
+            galleryScope.launch {
+                val localFile = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val mimeType = context.contentResolver.getType(selectedUri)
+                        val extension = android.webkit.MimeTypeMap.getSingleton()
+                            .getExtensionFromMimeType(mimeType) ?: "jpg"
+                        val file = File.createTempFile("SET_GALLERY_", ".$extension", context.cacheDir)
+                        try {
+                            requireNotNull(context.contentResolver.openInputStream(selectedUri)).use { input ->
+                                file.outputStream().use { output -> input.copyTo(output) }
+                            }
+                            file
+                        } catch (e: Exception) {
+                            file.delete()
+                            throw e
+                        }
+                    }.getOrNull()
+                }
+                if (localFile == null) {
+                    android.widget.Toast.makeText(context, "Không thể đọc ảnh đã chọn", android.widget.Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                capturedImagePath = Uri.fromFile(localFile).toString()
+                serverPhotoUrl = ""
+                amount = ""
+                selectedCategory = "Khác"
+                caption = ""
+                captureState = 1
+            }
         }
     }
 
@@ -608,7 +640,7 @@ private fun HistoryCard(
                 if (!avatarUrl.isNullOrEmpty()) {
                     AsyncImage(
                         model = if (avatarUrl.startsWith("http")) avatarUrl
-                                else "${com.smartexpense.android.data.remote.RetrofitClient.BASE_URL}$avatarUrl",
+                                else "${com.smartexpense.android.data.remote.RetrofitClient.BASE_URL.trimEnd('/')}/${avatarUrl.trimStart('/')}",
                         contentDescription = "Avatar",
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         modifier = Modifier.fillMaxSize().clip(CircleShape)

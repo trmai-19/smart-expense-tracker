@@ -30,6 +30,7 @@ import com.smartexpense.android.presentation.dashboard.DashboardScreen
 import com.smartexpense.android.presentation.navigation.Screen
 import com.smartexpense.android.presentation.navigation.SetBottomBar
 import com.smartexpense.android.presentation.notification.NotificationSheet
+import com.smartexpense.android.presentation.notification.NotificationViewModel
 import com.smartexpense.android.presentation.util.ThemeManager
 import com.smartexpense.android.presentation.history.ExpenseViewModel
 import com.smartexpense.android.presentation.widget.WidgetGridScreen
@@ -56,6 +57,7 @@ fun MainScreen(
     var showThemePicker by remember { mutableStateOf(false) }
 
     val expenseViewModel: ExpenseViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = com.smartexpense.android.di.ViewModelFactory.getInstance())
+    val notificationViewModel: NotificationViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = com.smartexpense.android.di.ViewModelFactory.getInstance())
 
     LaunchedEffect(Unit) {
         expenseViewModel.fetchExpenses()
@@ -63,6 +65,10 @@ fun MainScreen(
 
     val expensesState by expenseViewModel.expenses.observeAsState(emptyList())
     val expenses = expensesState ?: emptyList()
+    val notifications by notificationViewModel.notifications.observeAsState(emptyList())
+    LaunchedEffect(expenses) {
+        notificationViewModel.fetchNotifications()
+    }
     var selectedCategory by remember { mutableStateOf("Tất cả") }
     val categories = listOf("Tất cả") + expenses.map { it.category }.distinct().sorted()
     val filtered = if (selectedCategory == "Tất cả") expenses else expenses.filter { it.category == selectedCategory }
@@ -201,16 +207,22 @@ fun MainScreen(
                 }
 
                 // Bell
-                IconButton(
-                    onClick = { showNotifications = true },
-                    modifier = Modifier.background(SurfaceCard, CircleShape)
+                BadgedBox(
+                    badge = {
+                        if (notifications.any { !it.isRead }) Badge()
+                    }
                 ) {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_notifications),
-                        contentDescription = "Thông báo",
-                        tint = androidx.compose.ui.graphics.Color.White,
-                        modifier = Modifier.size(28.dp)
-                    )
+                    IconButton(
+                        onClick = { showNotifications = true },
+                        modifier = Modifier.background(SurfaceCard, CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_notifications),
+                            contentDescription = "Thông báo",
+                            tint = androidx.compose.ui.graphics.Color.White,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
                 }
             }
         },
@@ -254,7 +266,7 @@ fun MainScreen(
                             }
                         }
                     )
-                    1 -> DashboardScreen()
+                    1 -> DashboardScreen(refreshTrigger = expenses)
                     2 -> Box(modifier = Modifier.fillMaxSize()) {
                         CameraScreen(
                             verticalPagerState = verticalPagerState,
@@ -269,7 +281,16 @@ fun MainScreen(
     }
 
     if (showNotifications) {
-        NotificationSheet(onDismiss = { showNotifications = false })
+        NotificationSheet(
+            onDismiss = { showNotifications = false },
+            onNavigateToTab = { tab ->
+                coroutineScope.launch {
+                    pagerState.animateScrollToPage(tab)
+                    if (tab == 2) verticalPagerState.animateScrollToPage(0)
+                }
+            },
+            notificationViewModel = notificationViewModel
+        )
     }
 
     if (showThemePicker) {
