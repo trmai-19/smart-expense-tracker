@@ -28,6 +28,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun NotificationSheet(
     onDismiss: () -> Unit,
+    onNavigateToTab: (Int) -> Unit = {},
     notificationViewModel: NotificationViewModel = viewModel(factory = ViewModelFactory.getInstance())
 ) {
     val accentColor = LocalAccentColor.current
@@ -118,7 +119,22 @@ fun NotificationSheet(
                     contentPadding = PaddingValues(bottom = 32.dp)
                 ) {
                     items(notifications) { dto ->
+                        val type = dto.type.uppercase()
+                        val title = when (type) {
+                            "BUDGET_WARNING", "BUDGET_ALERT" -> "Cảnh báo ngân sách"
+                            "REMINDER" -> "Nhắc nhở ghi chép"
+                            "AI_INSIGHT", "AI_TIP" -> "Gợi ý từ SET AI"
+                            "WEEKLY_REPORT" -> "Tổng kết tài chính"
+                            else -> "Hệ thống SET"
+                        }
+                        val targetTab = when (type) {
+                            "BUDGET_WARNING", "BUDGET_ALERT", "WEEKLY_REPORT" -> 1
+                            "REMINDER" -> 2
+                            "AI_INSIGHT", "AI_TIP" -> 3
+                            else -> null
+                        }
                         NotificationRowItem(
+                            title = title,
                             content = dto.content,
                             isRead = dto.isRead,
                             dateStr = try {
@@ -128,7 +144,13 @@ fun NotificationSheet(
                                 dto.createdAt.take(16)
                             },
                             accentColor = accentColor,
-                            onClick = { notificationViewModel.markAsRead(dto.id) }
+                            onClick = {
+                                if (!dto.isRead) notificationViewModel.markAsRead(dto.id)
+                                targetTab?.let {
+                                    onNavigateToTab(it)
+                                    onDismiss()
+                                }
+                            }
                         )
                     }
                 }
@@ -139,6 +161,7 @@ fun NotificationSheet(
 
 @Composable
 private fun NotificationRowItem(
+    title: String,
     content: String,
     isRead: Boolean,
     dateStr: String,
@@ -172,7 +195,7 @@ private fun NotificationRowItem(
         
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Hệ thống SET",
+                text = title,
                 style = MaterialTheme.typography.labelMedium,
                 color = if (isRead) OnSurfaceMuted else OnBackground
             )

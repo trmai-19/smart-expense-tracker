@@ -106,7 +106,7 @@ object UserManager {
     }
 
     fun setMonthlyBudget(context: Context?, budget: Long) {
-        if (context == null || budget <= 0) return
+        if (context == null || budget < 0) return
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         prefs.edit().putLong(KEY_MONTHLY_BUDGET, budget).apply()
     }
@@ -120,14 +120,14 @@ object UserManager {
     }
 
     fun getStreakDays(context: Context?): Int {
-        if (context == null) return 5
+        if (context == null) return 0
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-        return prefs.getInt(KEY_STREAK_DAYS, 5)
+        return prefs.getInt(KEY_STREAK_DAYS, 0)
     }
 
     fun getTotalBillsCount(context: Context?): Int {
-        if (context == null) return 24
+        if (context == null) return 0
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-        return prefs.getInt(KEY_TOTAL_BILLS, 24)
+        return prefs.getInt(KEY_TOTAL_BILLS, 0)
     }
 }

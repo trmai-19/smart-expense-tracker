@@ -263,6 +263,7 @@ private fun BarChart(
 
 @Composable
 fun DashboardScreen(
+    refreshTrigger: List<com.smartexpense.android.data.remote.dto.response.ExpenseResponseDto> = emptyList(),
     dashboardViewModel: DashboardViewModel = viewModel(factory = ViewModelFactory.getInstance())
 ) {
     val accentColor = LocalAccentColor.current
@@ -279,9 +280,11 @@ fun DashboardScreen(
     val isoFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault())
 
     // Lần đầu mở màn hình hoặc đổi tab (trừ CUSTOM), fetch dữ liệu
-    LaunchedEffect(selectedTab) {
+    LaunchedEffect(selectedTab, refreshTrigger, customFrom, customTo) {
         if (selectedTab != PeriodTab.CUSTOM) {
             dashboardViewModel.fetchStatistics(selectedTab.id)
+        } else if (customFrom != null && customTo != null) {
+            dashboardViewModel.fetchStatistics(PeriodTab.CUSTOM.id, isoFmt.format(customFrom!!), isoFmt.format(customTo!!))
         }
     }
 
@@ -291,7 +294,6 @@ fun DashboardScreen(
                 customFrom = from
                 customTo = to
                 showDatePicker = false
-                dashboardViewModel.fetchStatistics(PeriodTab.CUSTOM.id, isoFmt.format(from), isoFmt.format(to))
             },
             onDismiss = { showDatePicker = false }
         )

@@ -65,6 +65,7 @@ fun LoginScreen(
             UserManager.saveToken(context, response.token)
             UserManager.saveRefreshToken(context, response.refreshToken)
             UserManager.setUserName(context, response.displayName)
+            UserManager.setUserEmail(context, response.email)
             onLoginSuccess()
         }
     }

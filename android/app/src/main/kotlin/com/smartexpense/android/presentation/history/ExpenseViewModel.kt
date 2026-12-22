@@ -39,6 +39,10 @@ class ExpenseViewModel(
         _error.value = null
     }
 
+    fun resetCreateSuccess() {
+        _createSuccess.value = false
+    }
+
     fun fetchExpenses() {
         _isLoading.value = true
         viewModelScope.launch {
@@ -53,6 +57,7 @@ class ExpenseViewModel(
     }
 
     fun createExpense(amount: Double, category: String, photoUrl: String, caption: String, expenseDate: String) {
+        _createSuccess.value = false
         _isLoading.value = true
         viewModelScope.launch {
             val result = createExpenseUseCase.execute(amount, category, photoUrl, caption, expenseDate)

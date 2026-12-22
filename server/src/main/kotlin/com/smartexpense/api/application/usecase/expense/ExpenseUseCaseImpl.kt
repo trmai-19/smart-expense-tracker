@@ -42,6 +42,7 @@ class ExpenseUseCaseImpl(
             .map { mapToDto(it) }
     }
 
+    @org.springframework.transaction.annotation.Transactional
     override fun createExpense(email: String, request: ExpenseRequestDto): ExpenseResponseDto {
         val user = getUserByEmail(email)
 
@@ -153,7 +154,10 @@ class ExpenseUseCaseImpl(
                 "CUSTOM" -> {
                     if (fromDate != null && toDate != null) {
                         val from = LocalDateTime.parse(fromDate)
-                        val to = LocalDateTime.parse(toDate)
+                        val parsedTo = LocalDateTime.parse(toDate)
+                        val to = if (parsedTo.toLocalTime() == java.time.LocalTime.MIDNIGHT) {
+                            parsedTo.toLocalDate().plusDays(1).atStartOfDay().minusNanos(1)
+                        } else parsedTo
                         val d = it.expenseDate
                         d in from..to
                     } else true
@@ -195,6 +199,12 @@ class ExpenseUseCaseImpl(
                     val sum = filtered.filter { it.expenseDate.monthValue == i }.sumOf { it.amount }.toDouble()
                     bars.add(BarEntryDto("T$i", sum))
                 }
+            }
+        }
+
+        if (period.equals("CUSTOM", ignoreCase = true)) {
+            filtered.groupBy { it.expenseDate.toLocalDate() }.toSortedMap().forEach { (date, entries) ->
+                bars.add(BarEntryDto("${date.dayOfMonth}/${date.monthValue}", entries.sumOf { it.amount }.toDouble()))
             }
         }
 

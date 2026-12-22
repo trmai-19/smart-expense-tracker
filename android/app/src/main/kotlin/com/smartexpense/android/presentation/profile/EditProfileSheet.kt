@@ -25,16 +25,18 @@ import com.smartexpense.android.ui.theme.*
 fun EditProfileSheet(
     initialName: String? = null,
     initialBudget: Long? = null,
+    initialEmail: String? = null,
+    isSaving: Boolean = false,
     onDismiss: () -> Unit,
     /** Gọi khi bấm Lưu: màn hình cha sẽ gửi tên + ngân sách lên server (PUT /api/users/me). */
-    onSave: (displayName: String, monthlyBudget: Long) -> Unit
+    onSave: (displayName: String, monthlyBudget: Long, onSuccess: () -> Unit) -> Unit
 ) {
     val context = LocalContext.current
     val accentColor = LocalAccentColor.current
 
     // Ưu tiên dữ liệu mới nhất từ server, nếu chưa tải được thì dùng bản lưu trên máy
     var name by remember { mutableStateOf(initialName ?: UserManager.getUserName(context)) }
-    var email by remember { mutableStateOf(UserManager.getUserEmail(context)) }
+    val email = initialEmail ?: UserManager.getUserEmail(context)
     var phone by remember { mutableStateOf(UserManager.getUserPhone(context)) }
     var budget by remember { mutableStateOf((initialBudget ?: UserManager.getMonthlyBudget(context)).toString()) }
     var selectedEmoji by remember { mutableStateOf(UserManager.getAvatarEmoji(context)) }
@@ -115,7 +117,8 @@ fun EditProfileSheet(
 
             OutlinedTextField(
                 value = email,
-                onValueChange = { email = it },
+                onValueChange = {},
+                readOnly = true,
                 label = { Text("Email") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
@@ -165,26 +168,25 @@ fun EditProfileSheet(
                 Button(
                     onClick = {
                         if (name.isBlank()) { nameError = "Vui lòng nhập tên"; return@Button }
-                        val budgetLong = budget.toLongOrNull()
-                        if (budgetLong == null || budgetLong <= 0) {
+                        val budgetLong = budget.replace(".", "").replace(",", "").trim().toLongOrNull()
+                        if (budgetLong == null || budgetLong < 0) {
                             budgetError = "Ngân sách không hợp lệ"; return@Button
                         }
 
-                        UserManager.setUserName(context, name.trim())
-                        UserManager.setUserEmail(context, email.trim())
-                        UserManager.setUserPhone(context, phone.trim())
-                        UserManager.setAvatarEmoji(context, selectedEmoji)
-                        UserManager.setMonthlyBudget(context, budgetLong)
-
-                        // Trước đây chỉ lưu cục bộ ở trên; giờ gửi thêm lên server để
-                        // server dùng ngân sách này cảnh báo khi chi vượt 80% / 100%
-                        onSave(name.trim(), budgetLong)
+                        val savedPhone = phone.trim()
+                        val savedEmoji = selectedEmoji
+                        onSave(name.trim(), budgetLong) {
+                            UserManager.setUserPhone(context, savedPhone)
+                            UserManager.setAvatarEmoji(context, savedEmoji)
+                        }
                     },
+                    enabled = !isSaving,
                     modifier = Modifier.weight(1f).height(52.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = accentColor)
                 ) {
-                    Text("Lưu", color = Background)
+                    if (isSaving) CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Background)
+                    else Text("Lưu", color = Background)
                 }
             }
         }

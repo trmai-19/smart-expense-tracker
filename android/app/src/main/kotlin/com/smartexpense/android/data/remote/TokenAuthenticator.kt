@@ -10,6 +10,8 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 class TokenAuthenticator(private val tokenManager: TokenManager) : Authenticator {
+    private var previousAccessToken: String? = null
+    private var refreshedAccessToken: String? = null
 
     @Synchronized
     override fun authenticate(route: Route?, response: Response): Request? {
@@ -17,6 +19,20 @@ class TokenAuthenticator(private val tokenManager: TokenManager) : Authenticator
         if (response.request.url.encodedPath.endsWith("/api/auth/refresh")) {
             tokenManager.clearToken()
             return null
+        }
+
+        if (response.request.url.encodedPath.contains("/api/auth/")) return null
+        if (generateSequence(response.priorResponse) { it.priorResponse }.any { it.code == 401 }) return null
+        if (!response.request.header("Authorization").orEmpty().startsWith("Bearer ")) return null
+
+        val currentToken = tokenManager.getToken() ?: return null
+        val requestToken = response.request.header("Authorization")?.removePrefix("Bearer ")
+        if (requestToken != currentToken) {
+            // Reuse a token renewed by a concurrent request in the same session.
+            if (requestToken != previousAccessToken || currentToken != refreshedAccessToken) return null
+            return response.request.newBuilder()
+                .header("Authorization", "Bearer $currentToken")
+                .build()
         }
 
         val refreshToken = tokenManager.getRefreshToken()
@@ -34,9 +50,13 @@ class TokenAuthenticator(private val tokenManager: TokenManager) : Authenticator
         try {
             val refreshResponse = authApi.refreshToken(RefreshTokenRequestDto(refreshToken)).execute()
 
+            if (tokenManager.getRefreshToken() != refreshToken) return null
+
             if (refreshResponse.isSuccessful) {
                 val newTokens = refreshResponse.body()
                 if (newTokens != null) {
+                    previousAccessToken = currentToken
+                    refreshedAccessToken = newTokens.token
                     tokenManager.saveToken(newTokens.token)
                     tokenManager.saveRefreshToken(newTokens.refreshToken)
                     
@@ -44,13 +64,11 @@ class TokenAuthenticator(private val tokenManager: TokenManager) : Authenticator
                         .header("Authorization", "Bearer ${newTokens.token}")
                         .build()
                 }
-            } else {
-                // Refresh token is invalid/expired
+            } else if (refreshResponse.code() in listOf(400, 401, 403)) {
                 tokenManager.clearToken()
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            tokenManager.clearToken()
+        } catch (e: java.io.IOException) {
+            return null
         }
         
         return null
