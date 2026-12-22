@@ -6,10 +6,10 @@
         và App settings > Advanced > Security (Client token).
         App ID và Client token không phải bí mật, có thể nằm trong mã nguồn.
         App Secret thì BÍ MẬT: chỉ đặt ở server (FACEBOOK_APP_SECRET trong server/secrets.properties).
-        Để trống App ID thì nút Facebook chỉ báo "chưa cấu hình", các chức năng khác vẫn chạy bình thường.
+        (Nếu để trống App ID thì nút Facebook chỉ báo "chưa cấu hình", các chức năng khác vẫn chạy bình thường.)
         fb_login_protocol_scheme phải là "fb" + App ID, ví dụ fb1234567890.
     -->
-    <string name="facebook_app_id" translatable="false"></string>
-    <string name="facebook_client_token" translatable="false"></string>
-    <string name="fb_login_protocol_scheme" translatable="false">fb</string>
+    <string name="facebook_app_id" translatable="false">1724436709175904</string>
+    <string name="facebook_client_token" translatable="false">271be72698edf201acb6e1f21b5cbc5e</string>
+    <string name="fb_login_protocol_scheme" translatable="false">fb1724436709175904</string>
 </resources>
