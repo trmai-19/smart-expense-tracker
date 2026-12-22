@@ -54,6 +54,12 @@ gemini:
 google:
   client-id: ${GOOGLE_CLIENT_ID:776323701795-hl2pfsgvsdojio5hpssnhg7qij9s0ofn.apps.googleusercontent.com}
 
+# Đăng nhập bằng Facebook: App ID (không bí mật) và App Secret (BÍ MẬT, chỉ đặt trong secrets.properties)
+# Thiếu một trong hai thì chức năng đăng nhập Facebook trả lỗi "chưa cấu hình", các chức năng khác vẫn chạy bình thường.
+facebook:
+  app-id: ${FACEBOOK_APP_ID:}
+  app-secret: ${FACEBOOK_APP_SECRET:}
+
 # Tài khoản quản trị viên cho trang web admin (http://localhost:8080/admin/)
 admin:
   email: ${ADMIN_EMAIL:admin@set.com}

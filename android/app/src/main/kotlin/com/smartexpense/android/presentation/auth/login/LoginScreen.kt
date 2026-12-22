@@ -276,6 +276,17 @@ fun LoginScreen(
                 )
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // ── Login with Facebook ───────────────────────────────
+            // Facebook SDK trả về access token -> gửi lên server (POST /api/auth/facebook) -> dùng chung luồng authSuccess
+            FacebookLoginButton(
+                enabled = !isLoading,
+                onBeforeLogin = { focusManager.clearFocus() },
+                onAccessToken = { token -> authViewModel.loginWithFacebook(token) },
+                onError = { authViewModel.showError(it) }
+            )
+
             Spacer(modifier = Modifier.height(40.dp))
 
             // ── Go to register ────────────────────────────────────
