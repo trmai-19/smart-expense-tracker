@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.smartexpense.android.data.remote.dto.response.AuthResponseDto
 import com.smartexpense.android.domain.usecase.auth.LoginUseCase
+import com.smartexpense.android.domain.usecase.auth.LoginWithFacebookUseCase
 import com.smartexpense.android.domain.usecase.auth.LoginWithGoogleUseCase
 import com.smartexpense.android.domain.usecase.auth.RegisterUseCase
 import kotlinx.coroutines.launch
@@ -13,7 +14,8 @@ import kotlinx.coroutines.launch
 class AuthViewModel(
     private val loginUseCase: LoginUseCase,
     private val registerUseCase: RegisterUseCase,
-    private val loginWithGoogleUseCase: LoginWithGoogleUseCase
+    private val loginWithGoogleUseCase: LoginWithGoogleUseCase,
+    private val loginWithFacebookUseCase: LoginWithFacebookUseCase
 ) : ViewModel() {
 
     private val _authSuccess = MutableLiveData<AuthResponseDto>()
@@ -43,6 +45,20 @@ class AuthViewModel(
         _isLoading.value = true
         viewModelScope.launch {
             val result = loginWithGoogleUseCase.execute(idToken)
+            _isLoading.value = false
+            result.onSuccess {
+                _authSuccess.value = it
+            }.onFailure {
+                _authError.value = it.message ?: "Lỗi không xác định"
+            }
+        }
+    }
+
+    /** Gửi Facebook access token lên server; thành công thì dùng chung luồng authSuccess với đăng nhập thường. */
+    fun loginWithFacebook(accessToken: String) {
+        _isLoading.value = true
+        viewModelScope.launch {
+            val result = loginWithFacebookUseCase.execute(accessToken)
             _isLoading.value = false
             result.onSuccess {
                 _authSuccess.value = it

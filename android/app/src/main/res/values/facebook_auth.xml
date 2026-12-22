@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Cấu hình "Đăng nhập bằng Facebook".
+        Lấy tại developers.facebook.com > My Apps > (app SET) > App settings > Basic (App ID)
+        và App settings > Advanced > Security (Client token).
+        App ID và Client token không phải bí mật, có thể nằm trong mã nguồn.
+        App Secret thì BÍ MẬT: chỉ đặt ở server (FACEBOOK_APP_SECRET trong server/secrets.properties).
+        Để trống App ID thì nút Facebook chỉ báo "chưa cấu hình", các chức năng khác vẫn chạy bình thường.
+        fb_login_protocol_scheme phải là "fb" + App ID, ví dụ fb1234567890.
+    -->
+    <string name="facebook_app_id" translatable="false"></string>
+    <string name="facebook_client_token" translatable="false"></string>
+    <string name="fb_login_protocol_scheme" translatable="false">fb</string>
+</resources>

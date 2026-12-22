@@ -1,6 +1,7 @@
 package com.smartexpense.android.data.repository
 
 import com.smartexpense.android.data.remote.api.AuthApi
+import com.smartexpense.android.data.remote.dto.request.FacebookLoginRequestDto
 import com.smartexpense.android.data.remote.dto.request.GoogleLoginRequestDto
 import com.smartexpense.android.data.remote.dto.request.LoginRequestDto
 import com.smartexpense.android.data.remote.dto.request.RegisterRequestDto
@@ -24,6 +25,14 @@ class AuthRepositoryImpl(private val api: AuthApi) : AuthRepository {
             Result.success(api.loginWithGoogle(request))
         } catch (e: Exception) {
             Result.failure(Exception(readableError(e, "Đăng nhập Google thất bại"), e))
+        }
+    }
+
+    override suspend fun loginWithFacebook(request: FacebookLoginRequestDto): Result<AuthResponseDto> {
+        return try {
+            Result.success(api.loginWithFacebook(request))
+        } catch (e: Exception) {
+            Result.failure(Exception(readableError(e, "Đăng nhập Facebook thất bại"), e))
         }
     }
 

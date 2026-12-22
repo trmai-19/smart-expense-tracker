@@ -1,5 +1,6 @@
 package com.smartexpense.api.presentation.controller
 
+import com.smartexpense.api.application.dto.request.FacebookLoginRequestDto
 import com.smartexpense.api.application.dto.request.GoogleLoginRequestDto
 import com.smartexpense.api.application.dto.request.LoginRequestDto
 import com.smartexpense.api.application.dto.request.RegisterRequestDto
@@ -40,6 +41,13 @@ class AuthController(
     @PostMapping("/google")
     fun loginWithGoogle(@Valid @RequestBody request: GoogleLoginRequestDto): ResponseEntity<AuthResponseDto> {
         val response = authUseCase.loginWithGoogle(request)
+        return ResponseEntity.ok(response)
+    }
+
+    /** Ứng dụng Android gửi access token nhận được từ Facebook SDK, server trả về JWT của SET. */
+    @PostMapping("/facebook")
+    fun loginWithFacebook(@Valid @RequestBody request: FacebookLoginRequestDto): ResponseEntity<AuthResponseDto> {
+        val response = authUseCase.loginWithFacebook(request)
         return ResponseEntity.ok(response)
     }
 }

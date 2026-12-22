@@ -1,5 +1,6 @@
 package com.smartexpense.api.application.port.`in`
 
+import com.smartexpense.api.application.dto.request.FacebookLoginRequestDto
 import com.smartexpense.api.application.dto.request.GoogleLoginRequestDto
 import com.smartexpense.api.application.dto.request.LoginRequestDto
 import com.smartexpense.api.application.dto.request.RegisterRequestDto
@@ -14,4 +15,7 @@ interface AuthUseCase {
 
     /** Đăng nhập bằng tài khoản Google (tự tạo tài khoản SET nếu email chưa tồn tại). */
     fun loginWithGoogle(request: GoogleLoginRequestDto): AuthResponseDto
+
+    /** Đăng nhập bằng tài khoản Facebook (tự tạo tài khoản SET nếu chưa tồn tại). */
+    fun loginWithFacebook(request: FacebookLoginRequestDto): AuthResponseDto
 }
