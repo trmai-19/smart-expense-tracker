@@ -66,3 +66,6 @@ server/secrets.properties
 server/gemini_*.txt
 server/bin/
 server/uploads/
+
+# Cho phép Gradle wrapper (để ./gradlew chạy được)
+!server/gradle/wrapper/gradle-wrapper.jar

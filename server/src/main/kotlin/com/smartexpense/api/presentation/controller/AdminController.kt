@@ -12,7 +12,7 @@ import java.util.UUID
 
 /**
  * API dành riêng cho quản trị viên.
- * SecurityConfig chặn toàn bộ /api/admin/** nếu token không có quyền ROLE_ADMIN.
+ * SecurityConfig chặn mọi đường dẫn bắt đầu bằng /api/admin nếu token không có quyền ROLE_ADMIN.
  */
 @RestController
 @RequestMapping("/api/admin")
