@@ -13,6 +13,17 @@ data class User(
     val monthlyBudget: BigDecimal? = null,
     val streakDays: Int? = 0,
     val themeColor: String? = "#FFE600",
+    /** Vai trò: "USER" (người dùng app) hoặc "ADMIN" (quản trị viên web admin). */
+    val role: String = ROLE_USER,
+    /** Tài khoản bị admin khoá thì không đăng nhập / gọi API được. */
+    val locked: Boolean = false,
     val createdAt: LocalDateTime? = null,
     val updatedAt: LocalDateTime? = null
-)
+) {
+    companion object {
+        const val ROLE_USER = "USER"
+        const val ROLE_ADMIN = "ADMIN"
+    }
+
+    val isAdmin: Boolean get() = role == ROLE_ADMIN
+}

@@ -29,6 +29,10 @@ class SecurityConfig(
                 auth
                     .requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers("/uploads/**").permitAll()
+                    // Trang web admin là file tĩnh (HTML/JS) -> ai cũng tải được trang,
+                    // nhưng mọi dữ liệu đều lấy qua /api/admin/** nên vẫn được bảo vệ bằng JWT + ROLE_ADMIN
+                    .requestMatchers("/admin", "/admin/**", "/error").permitAll()
+                    .requestMatchers("/api/admin/**").hasRole("ADMIN")
                     .anyRequest().authenticated()
             }
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter::class.java)

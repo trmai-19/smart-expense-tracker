@@ -44,6 +44,20 @@ fun ProfileScreen(
 
     LaunchedEffect(Unit) { profileViewModel.fetchProfile() }
 
+    // Báo kết quả tải / lưu hồ sơ với server
+    val updateSuccess by profileViewModel.updateSuccess.observeAsState()
+    val profileError by profileViewModel.error.observeAsState()
+    LaunchedEffect(updateSuccess) {
+        if (updateSuccess == true) {
+            android.widget.Toast.makeText(context, "Đã lưu hồ sơ", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    LaunchedEffect(profileError) {
+        profileError?.let {
+            android.widget.Toast.makeText(context, "Lỗi: $it", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
     // Local cached values
     val displayName = userProfile?.displayName ?: UserManager.getUserName(context)
     val email = userProfile?.email ?: UserManager.getUserEmail(context)
@@ -168,9 +182,17 @@ fun ProfileScreen(
     // ── Edit profile sheet ─────────────────────────────────────────
     if (showEditSheet) {
         EditProfileSheet(
+            initialName = userProfile?.displayName,
+            initialBudget = userProfile?.monthlyBudget?.toLong(),
             onDismiss = { showEditSheet = false },
-            onProfileUpdated = {
-                profileViewModel.fetchProfile()
+            onSave = { newName, newBudget ->
+                // PUT /api/users/me -> ViewModel tự cập nhật userProfile khi server trả về
+                profileViewModel.updateProfile(
+                    displayName = newName,
+                    avatarUrl = null,
+                    monthlyBudget = newBudget.toDouble(),
+                    themeColor = null
+                )
                 showEditSheet = false
             }
         )

@@ -23,16 +23,20 @@ import com.smartexpense.android.ui.theme.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditProfileSheet(
+    initialName: String? = null,
+    initialBudget: Long? = null,
     onDismiss: () -> Unit,
-    onProfileUpdated: () -> Unit
+    /** Gọi khi bấm Lưu: màn hình cha sẽ gửi tên + ngân sách lên server (PUT /api/users/me). */
+    onSave: (displayName: String, monthlyBudget: Long) -> Unit
 ) {
     val context = LocalContext.current
     val accentColor = LocalAccentColor.current
 
-    var name by remember { mutableStateOf(UserManager.getUserName(context)) }
+    // Ưu tiên dữ liệu mới nhất từ server, nếu chưa tải được thì dùng bản lưu trên máy
+    var name by remember { mutableStateOf(initialName ?: UserManager.getUserName(context)) }
     var email by remember { mutableStateOf(UserManager.getUserEmail(context)) }
     var phone by remember { mutableStateOf(UserManager.getUserPhone(context)) }
-    var budget by remember { mutableStateOf(UserManager.getMonthlyBudget(context).toString()) }
+    var budget by remember { mutableStateOf((initialBudget ?: UserManager.getMonthlyBudget(context)).toString()) }
     var selectedEmoji by remember { mutableStateOf(UserManager.getAvatarEmoji(context)) }
 
     var nameError by remember { mutableStateOf<String?>(null) }
@@ -172,7 +176,9 @@ fun EditProfileSheet(
                         UserManager.setAvatarEmoji(context, selectedEmoji)
                         UserManager.setMonthlyBudget(context, budgetLong)
 
-                        onProfileUpdated()
+                        // Trước đây chỉ lưu cục bộ ở trên; giờ gửi thêm lên server để
+                        // server dùng ngân sách này cảnh báo khi chi vượt 80% / 100%
+                        onSave(name.trim(), budgetLong)
                     },
                     modifier = Modifier.weight(1f).height(52.dp),
                     shape = RoundedCornerShape(12.dp),

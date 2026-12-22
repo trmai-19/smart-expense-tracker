@@ -1,5 +1,8 @@
 package com.smartexpense.api.infrastructure.persistence.repository
 
+import org.springframework.data.domain.Sort
+import java.time.LocalDateTime
+
 import com.smartexpense.api.domain.model.User
 import com.smartexpense.api.domain.repository.UserRepository
 import com.smartexpense.api.infrastructure.persistence.mapper.UserMapper
@@ -28,4 +31,9 @@ class UserRepositoryImpl(
     override fun save(user: User): User {
         return mapper.toDomain(jpaRepository.save(mapper.toEntity(user)))
     }
+
+    override fun findAll(): List<User> =
+        jpaRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt")).map { mapper.toDomain(it) }
+
+    override fun countCreatedSince(since: LocalDateTime): Long = jpaRepository.countByCreatedAtAfter(since)
 }

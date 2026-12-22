@@ -7,6 +7,8 @@ import com.smartexpense.api.domain.repository.ExpenseRepository
 import com.smartexpense.api.domain.repository.NotificationRepository
 import com.smartexpense.api.domain.repository.UserRepository
 import com.smartexpense.api.application.port.out.PasswordEncoderPort
+import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.CommandLineRunner
 import org.springframework.stereotype.Component
 import java.math.BigDecimal
@@ -17,10 +19,43 @@ class DataSeeder(
     private val userRepository: UserRepository,
     private val expenseRepository: ExpenseRepository,
     private val notificationRepository: NotificationRepository,
-    private val passwordEncoderPort: PasswordEncoderPort
+    private val passwordEncoderPort: PasswordEncoderPort,
+    @Value("\${admin.email:admin@set.com}") private val adminEmail: String,
+    @Value("\${admin.password:}") private val adminPassword: String
 ) : CommandLineRunner {
 
+    private val log = LoggerFactory.getLogger(javaClass)
+
     override fun run(vararg args: String?) {
+        seedAdmin()
+        seedTestUser()
+    }
+
+    /**
+     * Tạo tài khoản quản trị viên cho web admin nếu chưa có.
+     * Mật khẩu lấy từ biến môi trường ADMIN_PASSWORD, KHÔNG ghi cứng trong code.
+     */
+    private fun seedAdmin() {
+        if (userRepository.existsByEmail(adminEmail)) return
+        if (adminPassword.isBlank()) {
+            log.warn("Chưa cấu hình ADMIN_PASSWORD nên chưa tạo tài khoản admin ({})", adminEmail)
+            return
+        }
+        userRepository.save(
+            User(
+                email = adminEmail,
+                passwordHash = passwordEncoderPort.encode(adminPassword),
+                displayName = "Quản trị viên",
+                monthlyBudget = BigDecimal.ZERO,
+                role = User.ROLE_ADMIN,
+                createdAt = LocalDateTime.now(),
+                updatedAt = LocalDateTime.now()
+            )
+        )
+        log.info("Đã tạo tài khoản admin: {}", adminEmail)
+    }
+
+    private fun seedTestUser() {
         if (!userRepository.existsByEmail("test@gmail.com")) {
             println("Seeding initial data for testing...")
 
@@ -159,7 +194,7 @@ class DataSeeder(
 
             val noti2 = Notification(
                 userId = savedUser.id!!,
-                type = "ALERT",
+                type = "BUDGET_WARNING",
                 content = "Bạn đã vượt quá 80% ngân sách tháng này.",
                 isRead = false,
                 createdAt = LocalDateTime.now().minusHours(5)

@@ -29,6 +29,11 @@ class JwtAuthenticationFilter(
                 val email = jwtTokenPort.getEmailFromToken(jwt)
 
                 val userDetails = userDetailsService.loadUserByUsername(email)
+                // Tài khoản bị admin khoá: token cũ vẫn hợp lệ về chữ ký nhưng không được dùng nữa
+                if (!userDetails.isAccountNonLocked) {
+                    filterChain.doFilter(request, response)
+                    return
+                }
                 val authentication = UsernamePasswordAuthenticationToken(
                     userDetails, null, userDetails.authorities
                 )

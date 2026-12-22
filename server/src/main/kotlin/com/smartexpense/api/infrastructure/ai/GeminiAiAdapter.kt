@@ -1,28 +1,26 @@
 package com.smartexpense.api.infrastructure.ai
 
 import com.smartexpense.api.application.port.out.AiChatPort
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.*
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestTemplate
 
 /**
- * Adapter gọi Gemini 1.5 Flash API để xử lý hội thoại tư vấn tài chính.
+ * Adapter gọi Gemini để xử lý hội thoại tư vấn tài chính (SET AI).
+ * Dùng chung GeminiProperties (API key, model, endpoint) với GeminiReceiptAdapter.
  *
  * Endpoint: POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent
  * Docs: https://ai.google.dev/gemini-api/docs/text-generation
  */
 @Component
 class GeminiAiAdapter(
-    @Value("\${gemini.api-key}") private val apiKey: String,
-    @Value("\${gemini.model:gemini-1.5-flash}") private val model: String,
+    private val props: GeminiProperties,
     private val restTemplate: RestTemplate
 ) : AiChatPort {
 
-    companion object {
-        private const val GEMINI_BASE_URL =
-            "https://generativelanguage.googleapis.com/v1beta/models"
+    private val log = org.slf4j.LoggerFactory.getLogger(javaClass)
 
+    companion object {
         private const val SYSTEM_INSTRUCTION = """
 Bạn là SET AI — trợ lý tư vấn tài chính thông minh của ứng dụng Smart Expense Tracker (SET).
 Nhiệm vụ của bạn:
@@ -34,7 +32,9 @@ Nhiệm vụ của bạn:
     }
 
     override fun chat(userMessage: String, history: List<Pair<String, String>>, context: String?): String {
-        val url = "$GEMINI_BASE_URL/$model:generateContent?key=$apiKey"
+        if (!props.isConfigured()) {
+            return "SET AI chưa được cấu hình (thiếu GEMINI_API_KEY trên server)."
+        }
 
         val contents = history.map { (role, text) ->
             mapOf(
@@ -75,11 +75,8 @@ $context
         )
 
         return try {
-            val headers = HttpHeaders().apply {
-                contentType = MediaType.APPLICATION_JSON
-            }
-            val entity = HttpEntity(requestBody, headers)
-            val response = restTemplate.postForObject(url, entity, Map::class.java)
+            val entity = HttpEntity(requestBody, props.headers())
+            val response = restTemplate.postForObject(props.generateContentUrl(), entity, Map::class.java)
 
             // Parse response: candidates[0].content.parts
             @Suppress("UNCHECKED_CAST")
@@ -94,10 +91,7 @@ $context
                 reply
             }
         } catch (e: Exception) {
-            java.io.File("gemini_chat_error.txt").writeText(
-                "Error in GeminiAiAdapter: ${e.message}\n" +
-                e.stackTraceToString()
-            )
+            log.error("Gọi Gemini chat thất bại: {}", e.message)
             "Xin lỗi, có lỗi xảy ra khi kết nối AI. Vui lòng thử lại sau."
         }
     }
