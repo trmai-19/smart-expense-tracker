@@ -14,6 +14,7 @@ import com.smartexpense.android.data.repository.ExpenseRepositoryImpl
 import com.smartexpense.android.data.repository.NotificationRepositoryImpl
 import com.smartexpense.android.data.repository.UserRepositoryImpl
 import com.smartexpense.android.domain.usecase.auth.LoginUseCase
+import com.smartexpense.android.domain.usecase.auth.LoginWithGoogleUseCase
 import com.smartexpense.android.domain.usecase.auth.RegisterUseCase
 import com.smartexpense.android.domain.usecase.chat.SendChatMessageUseCase
 import com.smartexpense.android.domain.usecase.chat.GetChatHistoryUseCase
@@ -41,7 +42,7 @@ class ViewModelFactory private constructor() : ViewModelProvider.Factory {
             modelClass.isAssignableFrom(AuthViewModel::class.java) -> {
                 val api = RetrofitClient.getClient().create(AuthApi::class.java)
                 val repo = AuthRepositoryImpl(api)
-                AuthViewModel(LoginUseCase(repo), RegisterUseCase(repo)) as T
+                AuthViewModel(LoginUseCase(repo), RegisterUseCase(repo), LoginWithGoogleUseCase(repo)) as T
             }
             modelClass.isAssignableFrom(ProfileViewModel::class.java) -> {
                 val api = RetrofitClient.getClient().create(UserApi::class.java)

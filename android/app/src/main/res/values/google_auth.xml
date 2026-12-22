@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Web Client ID dùng cho "Đăng nhập bằng Google".
+        Lấy tại Google Cloud Console > APIs & Services > Credentials > OAuth 2.0 Client IDs (loại Web application),
+        dạng: 1234567890-abcxyz.apps.googleusercontent.com
+        Phải TRÙNG với GOOGLE_CLIENT_ID trong server/secrets.properties.
+        Client ID không phải bí mật (khác với client secret), nên có thể nằm trong mã nguồn.
+    -->
+    <string name="google_web_client_id" translatable="false"></string>
+</resources>

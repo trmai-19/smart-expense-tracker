@@ -1,5 +1,6 @@
 package com.smartexpense.api.presentation.controller
 
+import com.smartexpense.api.application.dto.request.GoogleLoginRequestDto
 import com.smartexpense.api.application.dto.request.LoginRequestDto
 import com.smartexpense.api.application.dto.request.RegisterRequestDto
 import com.smartexpense.api.application.dto.response.AuthResponseDto
@@ -32,6 +33,13 @@ class AuthController(
     @PostMapping("/refresh")
     fun refresh(@Valid @RequestBody request: com.smartexpense.api.application.dto.request.RefreshTokenRequestDto): ResponseEntity<AuthResponseDto> {
         val response = authUseCase.refreshToken(request)
+        return ResponseEntity.ok(response)
+    }
+
+    /** Ứng dụng Android gửi ID token nhận được từ Google, server trả về JWT của SET. */
+    @PostMapping("/google")
+    fun loginWithGoogle(@Valid @RequestBody request: GoogleLoginRequestDto): ResponseEntity<AuthResponseDto> {
+        val response = authUseCase.loginWithGoogle(request)
         return ResponseEntity.ok(response)
     }
 }
