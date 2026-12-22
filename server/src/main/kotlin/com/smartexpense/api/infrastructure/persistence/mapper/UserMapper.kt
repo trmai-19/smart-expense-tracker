@@ -16,6 +16,8 @@ class UserMapper {
         monthlyBudget = entity.monthlyBudget,
         streakDays = entity.streakDays,
         themeColor = entity.themeColor,
+        role = entity.role ?: User.ROLE_USER,
+        locked = entity.locked ?: false,
         createdAt = entity.createdAt,
         updatedAt = entity.updatedAt
     )
@@ -29,6 +31,8 @@ class UserMapper {
         monthlyBudget = domain.monthlyBudget,
         streakDays = domain.streakDays,
         themeColor = domain.themeColor,
+        role = domain.role,
+        locked = domain.locked,
         createdAt = domain.createdAt,
         updatedAt = domain.updatedAt
     )

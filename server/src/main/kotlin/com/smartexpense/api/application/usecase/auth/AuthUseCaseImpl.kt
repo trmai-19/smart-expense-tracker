@@ -27,6 +27,9 @@ class AuthUseCaseImpl(
         if (!passwordEncoderPort.matches(request.password, user.passwordHash)) {
             throw AuthException("Invalid email or password")
         }
+        if (user.locked) {
+            throw AuthException("Tài khoản đã bị khoá. Vui lòng liên hệ quản trị viên.")
+        }
 
         val token = jwtTokenPort.generateToken(user)
         val refreshToken = jwtTokenPort.generateRefreshToken(user)
@@ -35,7 +38,8 @@ class AuthUseCaseImpl(
             refreshToken = refreshToken,
             userId = user.id!!,
             displayName = user.displayName,
-            email = user.email
+            email = user.email,
+            role = user.role
         )
     }
 
@@ -64,7 +68,8 @@ class AuthUseCaseImpl(
             refreshToken = refreshToken,
             userId = savedUser.id!!,
             displayName = savedUser.displayName,
-            email = savedUser.email
+            email = savedUser.email,
+            role = savedUser.role
         )
     }
 
@@ -76,6 +81,9 @@ class AuthUseCaseImpl(
         val email = jwtTokenPort.getEmailFromToken(request.refreshToken)
         val user = userRepository.findByEmail(email)
             ?: throw AuthException("User not found")
+        if (user.locked) {
+            throw AuthException("Tài khoản đã bị khoá. Vui lòng liên hệ quản trị viên.")
+        }
 
         val newToken = jwtTokenPort.generateToken(user)
         val newRefreshToken = jwtTokenPort.generateRefreshToken(user)
@@ -85,7 +93,8 @@ class AuthUseCaseImpl(
             refreshToken = newRefreshToken,
             userId = user.id!!,
             displayName = user.displayName,
-            email = user.email
+            email = user.email,
+            role = user.role
         )
     }
 }

@@ -7,5 +7,7 @@ data class AuthResponseDto(
     val refreshToken: String,
     val userId: UUID,
     val displayName: String,
-    val email: String
+    val email: String,
+    /** "USER" hoặc "ADMIN" — trang web admin dùng để kiểm tra quyền sau khi đăng nhập. */
+    val role: String = "USER"
 )

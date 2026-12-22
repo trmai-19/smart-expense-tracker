@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SET Admin – Quản trị hệ thống</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1e222b; --line: #2a2f3a;
+    --text: #e8eaf0; --muted: #8b93a7; --accent: #ffd60a; --accent-ink: #1a1a1a;
+    --danger: #ff5d5d; --ok: #3ecf8e; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  button { font: inherit; cursor: pointer; }
+  input, select { font: inherit; }
+  .hidden { display: none !important; }
+
+  /* ---------- Login ---------- */
+  #login-view { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .login-card { width: 100%; max-width: 380px; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 32px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 800; }
+  .brand h1 { font-size: 20px; margin: 0; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  label { display: block; color: var(--muted); font-size: 13px; margin: 14px 0 6px; }
+  .field { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); outline: none; }
+  .field:focus { border-color: var(--accent); }
+  .btn-primary { width: 100%; margin-top: 22px; padding: 12px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .btn-primary:disabled { opacity: .6; cursor: wait; }
+  .error { color: var(--danger); min-height: 20px; margin-top: 12px; font-size: 13px; }
+
+  /* ---------- Layout ---------- */
+  header { display: flex; align-items: center; justify-content: space-between; padding: 16px 28px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(15,17,21,.92); backdrop-filter: blur(8px); z-index: 5; }
+  header .who { color: var(--muted); display: flex; align-items: center; gap: 14px; }
+  .btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--text); padding: 7px 14px; border-radius: 9px; }
+  .btn-ghost:hover { border-color: var(--muted); }
+  main { padding: 24px 28px 48px; max-width: 1280px; margin: 0 auto; }
+  h2 { font-size: 16px; margin: 0 0 14px; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+  .stat .label { color: var(--muted); font-size: 13px; }
+  .stat .value { font-size: 24px; font-weight: 700; margin-top: 6px; }
+  .stat .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .cat-row { display: grid; grid-template-columns: 120px 1fr 130px; align-items: center; gap: 12px; padding: 7px 0; }
+  .cat-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 10px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+  .cat-amount { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .toolbar .field { width: auto; flex: 1; min-width: 200px; padding: 9px 12px; }
+  .toolbar select.field { flex: 0 0 auto; min-width: 150px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+  .tag { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .tag.admin { background: rgba(255,214,10,.15); color: var(--accent); }
+  .tag.user { background: var(--panel-2); color: var(--muted); }
+  .tag.active { background: rgba(62,207,142,.14); color: var(--ok); }
+  .tag.locked { background: rgba(255,93,93,.14); color: var(--danger); }
+  .actions { display: flex; gap: 6px; }
+  .btn-sm { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 13px; }
+  .btn-sm:hover { border-color: var(--muted); }
+  .btn-sm.danger { color: var(--danger); }
+  .btn-sm.ok { color: var(--ok); }
+  .empty { color: var(--muted); text-align: center; padding: 28px; }
+
+  /* ---------- Drawer chi tiêu ---------- */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 10; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--panel); border-left: 1px solid var(--line); z-index: 11; display: flex; flex-direction: column; }
+  .drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+  .drawer-head .meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .drawer-body { overflow-y: auto; padding: 12px 20px 24px; }
+  .exp { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .exp img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; background: var(--panel-2); }
+  .exp .cap { font-weight: 600; }
+  .exp .info { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .exp .amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--panel-2); border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; z-index: 20; }
+  @media (min-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- ===================== ĐĂNG NHẬP ===================== -->
+<section id="login-view">
+  <form class="login-card" id="login-form">
+    <div class="brand"><div class="logo">S</div><h1>SET Admin</h1></div>
+    <p class="sub">Trang quản trị hệ thống Smart Expense Tracker</p>
+    <label for="email">Email</label>
+    <input class="field" id="email" type="email" autocomplete="username" required>
+    <label for="password">Mật khẩu</label>
+    <input class="field" id="password" type="password" autocomplete="current-password" required>
+    <button class="btn-primary" id="login-btn" type="submit">Đăng nhập</button>
+    <div class="error" id="login-error"></div>
+  </form>
+</section>
+
+<!-- ===================== DASHBOARD ===================== -->
+<section id="app-view" class="hidden">
+  <header>
+    <div class="brand"><div class="logo">S</div><h1>SET Admin</h1></div>
+    <div class="who"><span id="admin-email"></span><button class="btn-ghost" id="logout-btn">Đăng xuất</button></div>
+  </header>
+
+  <main>
+    <div class="stats" id="stats"></div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Chi tiêu theo danh mục (toàn hệ thống)</h2>
+        <div id="categories"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Quản lý người dùng</h2>
+        <div class="toolbar">
+          <input class="field" id="search" placeholder="Tìm theo tên hoặc email…">
+          <select class="field" id="status-filter">
+            <option value="all">Tất cả trạng thái</option>
+            <option value="active">Đang hoạt động</option>
+            <option value="locked">Đã khoá</option>
+          </select>
+          <button class="btn-ghost" id="refresh-btn">Làm mới</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Người dùng</th><th>Vai trò</th><th class="num">Ngân sách</th><th class="num">Streak</th>
+                <th class="num">Số khoản chi</th><th class="num">Tổng chi</th><th>Ngày tạo</th><th>Trạng thái</th><th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="user-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- Drawer xem chi tiêu của 1 người dùng -->
+<div class="overlay hidden" id="overlay"></div>
+<aside class="drawer hidden" id="drawer">
+  <div class="drawer-head">
+    <div><h2 id="drawer-title" style="margin:0"></h2><div class="meta" id="drawer-meta"></div></div>
+    <button class="btn-ghost" id="drawer-close">Đóng</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<div class="toast hidden" id="toast"></div>
+
+<script>
+  // ============ Cấu hình & tiện ích ============
+  const TOKEN_KEY = "set_admin_token";
+  const EMAIL_KEY = "set_admin_email";
+  let users = [];
+
+  const $ = (id) => document.getElementById(id);
+  const vnd = (n) => Number(n || 0).toLocaleString("vi-VN") + " đ";
+  const fmtDate = (s) => s ? new Date(s).toLocaleDateString("vi-VN") : "—";
+  const fmtDateTime = (s) => s ? new Date(s).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
+
+  // Chống XSS: caption, tên... do người dùng nhập nên luôn escape trước khi chèn vào HTML
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add("hidden"), 2600);
+  }
+
+  // Gọi API kèm JWT; token hết hạn hoặc không phải admin -> quay về màn hình đăng nhập
+  async function api(path, options = {}) {
+    const res = await fetch(path, {
+      ...options,
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + sessionStorage.getItem(TOKEN_KEY), ...(options.headers || {}) }
+    });
+    if (res.status === 401 || res.status === 403) {
+      logout("Phiên đăng nhập đã hết hạn hoặc không có quyền quản trị.");
+      throw new Error("unauthorized");
+    }
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.message || "Có lỗi xảy ra (" + res.status + ")");
+    return body;
+  }
+
+  // ============ Đăng nhập / đăng xuất ============
+  $("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("login-btn"); btn.disabled = true; $("login-error").textContent = "";
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: $("email").value.trim(), password: $("password").value })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.message === "Invalid email or password" ? "Sai email hoặc mật khẩu." : (body.message || "Đăng nhập thất bại."));
+      if (body.role !== "ADMIN") throw new Error("Tài khoản này không có quyền quản trị.");
+      sessionStorage.setItem(TOKEN_KEY, body.token);
+      sessionStorage.setItem(EMAIL_KEY, body.email);
+      $("password").value = "";
+      showApp();
+    } catch (err) {
+      $("login-error").textContent = err.message;
+    } finally { btn.disabled = false; }
+  });
+
+  function logout(message) {
+    sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(EMAIL_KEY);
+    $("app-view").classList.add("hidden"); $("login-view").classList.remove("hidden");
+    closeDrawer();
+    if (message) $("login-error").textContent = message;
+  }
+  $("logout-btn").addEventListener("click", () => logout());
+
+  function showApp() {
+    $("login-view").classList.add("hidden"); $("app-view").classList.remove("hidden");
+    $("admin-email").textContent = sessionStorage.getItem(EMAIL_KEY) || "";
+    loadAll();
+  }
+
+  // ============ Tải dữ liệu ============
+  async function loadAll() {
+    try {
+      const [stats, list] = await Promise.all([api("/api/admin/stats"), api("/api/admin/users")]);
+      users = list;
+      renderStats(stats); renderCategories(stats.topCategories); renderUsers();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }
+  $("refresh-btn").addEventListener("click", loadAll);
+
+  function renderStats(s) {
+    const items = [
+      ["Tổng người dùng", s.totalUsers, "+" + s.newUsersLast7Days + " trong 7 ngày qua"],
+      ["Tổng khoản chi", s.totalExpenses, "+" + s.expensesLast7Days + " trong 7 ngày qua"],
+      ["Tổng số tiền đã ghi", vnd(s.totalAmount), "Toàn bộ người dùng"],
+      ["Tài khoản bị khoá", s.lockedUsers, "Không thể đăng nhập"]
+    ];
+    $("stats").innerHTML = items.map(([l, v, h]) =>
+      `<div class="stat"><div class="label">${l}</div><div class="value">${esc(v)}</div><div class="hint">${esc(h)}</div></div>`).join("");
+  }
+
+  function renderCategories(cats) {
+    if (!cats || !cats.length) { $("categories").innerHTML = `<div class="empty">Chưa có dữ liệu chi tiêu</div>`; return; }
+    const max = Math.max(...cats.map(c => Number(c.totalAmount)));
+    $("categories").innerHTML = cats.map(c => `
+      <div class="cat-row">
+        <div class="cat-name" title="${esc(c.category)}">${esc(c.category)}</div>
+        <div class="bar"><span style="width:${max ? (Number(c.totalAmount) / max * 100) : 0}%"></span></div>
+        <div class="cat-amount">${vnd(c.totalAmount)} · ${c.expenseCount}</div>
+      </div>`).join("");
+  }
+
+  function renderUsers() {
+    const q = $("search").value.trim().toLowerCase();
+    const status = $("status-filter").value;
+    const me = sessionStorage.getItem(EMAIL_KEY);
+    const rows = users.filter(u =>
+      (!q || u.displayName.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) &&
+      (status === "all" || (status === "locked") === u.locked));
+
+    if (!rows.length) { $("user-rows").innerHTML = `<tr><td colspan="9" class="empty">Không có người dùng phù hợp</td></tr>`; return; }
+
+    $("user-rows").innerHTML = rows.map(u => {
+      const canLock = u.role !== "ADMIN" && u.email !== me;
+      const lockBtn = !canLock ? "" : u.locked
+        ? `<button class="btn-sm ok" data-act="unlock" data-id="${u.id}">Mở khoá</button>`
+        : `<button class="btn-sm danger" data-act="lock" data-id="${u.id}">Khoá</button>`;
+      return `<tr>
+        <td><div style="font-weight:600">${esc(u.displayName)}</div><div style="color:var(--muted);font-size:12px">${esc(u.email)}</div></td>
+        <td><span class="tag ${u.role === "ADMIN" ? "admin" : "user"}">${u.role === "ADMIN" ? "Quản trị" : "Người dùng"}</span></td>
+        <td class="num">${u.monthlyBudget ? vnd(u.monthlyBudget) : "—"}</td>
+        <td class="num">${u.streakDays}</td>
+        <td class="num">${u.expenseCount}</td>
+        <td class="num">${vnd(u.totalAmount)}</td>
+        <td>${fmtDate(u.createdAt)}</td>
+        <td><span class="tag ${u.locked ? "locked" : "active"}">${u.locked ? "Đã khoá" : "Hoạt động"}</span></td>
+        <td><div class="actions"><button class="btn-sm" data-act="view" data-id="${u.id}">Chi tiêu</button>${lockBtn}</div></td>
+      </tr>`;
+    }).join("");
+  }
+  $("search").addEventListener("input", renderUsers);
+  $("status-filter").addEventListener("change", renderUsers);
+
+  // ============ Thao tác trên bảng ============
+  $("user-rows").addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-act]"); if (!btn) return;
+    const user = users.find(u => u.id === btn.dataset.id); if (!user) return;
+
+    if (btn.dataset.act === "view") return openDrawer(user);
+
+    const locking = btn.dataset.act === "lock";
+    const ok = confirm(locking
+      ? `Khoá tài khoản ${user.email}?\nNgười dùng sẽ không thể đăng nhập hay sử dụng ứng dụng cho tới khi được mở khoá.`
+      : `Mở khoá tài khoản ${user.email}?`);
+    if (!ok) return;
+    try {
+      const updated = await api(`/api/admin/users/${user.id}/lock`, { method: "PATCH", body: JSON.stringify({ locked: locking }) });
+      users = users.map(u => u.id === updated.id ? updated : u);
+      renderUsers(); toast(locking ? "Đã khoá tài khoản" : "Đã mở khoá tài khoản");
+      api("/api/admin/stats").then(s => renderStats(s)).catch(() => {});
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+
+  // ============ Drawer chi tiêu ============
+  async function openDrawer(user) {
+    $("drawer-title").textContent = user.displayName;
+    $("drawer-meta").textContent = `${user.email} · ${user.expenseCount} khoản chi · ${vnd(user.totalAmount)}`;
+    $("drawer-body").innerHTML = `<div class="empty">Đang tải…</div>`;
+    $("overlay").classList.remove("hidden"); $("drawer").classList.remove("hidden");
+    try {
+      const list = await api(`/api/admin/users/${user.id}/expenses`);
+      $("drawer-body").innerHTML = list.length ? list.map(x => `
+        <div class="exp">
+          <img src="${esc(x.photoUrl)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+          <div><div class="cap">${esc(x.caption || "(không có caption)")}</div>
+               <div class="info">${esc(x.category)} · ${fmtDateTime(x.expenseDate)}</div></div>
+          <div class="amt">${vnd(x.amount)}</div>
+        </div>`).join("") : `<div class="empty">Người dùng chưa có khoản chi nào</div>`;
+    } catch (err) {
+      if (err.message !== "unauthorized") $("drawer-body").innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+    }
+  }
+  function closeDrawer() { $("overlay").classList.add("hidden"); $("drawer").classList.add("hidden"); }
+  $("drawer-close").addEventListener("click", closeDrawer);
+  $("overlay").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+
+  // Đã đăng nhập trong tab này rồi thì vào thẳng dashboard
+  if (sessionStorage.getItem(TOKEN_KEY)) showApp();
+</script>
+</body>
+</html>

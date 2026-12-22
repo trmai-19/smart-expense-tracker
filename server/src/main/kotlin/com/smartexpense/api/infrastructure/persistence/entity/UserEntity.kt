@@ -34,6 +34,14 @@ class UserEntity(
     @Column(length = 20)
     var themeColor: String? = "#FFE600",
 
+    // columnDefinition có DEFAULT để khi Hibernate (ddl-auto: update) thêm cột mới
+    // vào bảng users đã có dữ liệu, các dòng cũ tự nhận giá trị mặc định.
+    @Column(name = "role", columnDefinition = "VARCHAR(20) DEFAULT 'USER'")
+    var role: String? = "USER",
+
+    @Column(name = "is_locked", columnDefinition = "BOOLEAN DEFAULT FALSE")
+    var locked: Boolean? = false,
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     var createdAt: LocalDateTime? = null,

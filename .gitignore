@@ -60,3 +60,9 @@ desktop.ini
 
 # ---- Uploads ----
 server/uploads/
+
+# ---- Bí mật & file sinh ra khi chạy server ----
+server/secrets.properties
+server/gemini_*.txt
+server/bin/
+server/uploads/

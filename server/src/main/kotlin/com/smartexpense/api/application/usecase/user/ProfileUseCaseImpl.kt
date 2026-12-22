@@ -1,5 +1,8 @@
 package com.smartexpense.api.application.usecase.user
 
+import com.smartexpense.api.domain.repository.ExpenseRepository
+import java.time.LocalDate
+
 import com.smartexpense.api.application.dto.request.UpdateProfileRequestDto
 import com.smartexpense.api.application.dto.response.UserProfileResponseDto
 import com.smartexpense.api.application.port.`in`.ProfileUseCase
@@ -10,7 +13,8 @@ import java.time.LocalDateTime
 
 @Service
 class ProfileUseCaseImpl(
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val expenseRepository: ExpenseRepository
 ) : ProfileUseCase {
 
     override fun getProfile(email: String): UserProfileResponseDto {
@@ -40,7 +44,18 @@ class ProfileUseCaseImpl(
         displayName = user.displayName,
         avatarUrl = user.avatarUrl,
         monthlyBudget = user.monthlyBudget,
-        streakDays = user.streakDays ?: 0,
+        streakDays = effectiveStreak(user),
         themeColor = user.themeColor ?: "#FFE600"
     )
+
+    /**
+     * Streak lưu trong DB chỉ được cập nhật khi người dùng ghi chi tiêu.
+     * Nếu đã bỏ lỡ từ 2 ngày trở lên (lần ghi gần nhất trước hôm qua) thì chuỗi đã đứt -> hiển thị 0.
+     */
+    private fun effectiveStreak(user: User): Int {
+        val stored = user.streakDays ?: 0
+        if (stored == 0) return 0
+        val lastLog = expenseRepository.findLatestCreatedAtByUserId(user.id!!)?.toLocalDate() ?: return 0
+        return if (lastLog.isBefore(LocalDate.now().minusDays(1))) 0 else stored
+    }
 }

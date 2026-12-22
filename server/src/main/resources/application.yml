@@ -5,6 +5,13 @@ spring:
   application:
     name: smart-expense-tracker-api
 
+  # Các khoá bí mật KHÔNG nằm trong file này.
+  # Chúng được đọc từ biến môi trường, hoặc từ file server/secrets.properties
+  # (file này nằm trong .gitignore, không bao giờ được đẩy lên GitHub).
+  # Xem mẫu tại server/secrets.example.properties
+  config:
+    import: optional:file:./secrets.properties
+
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/smartexpense}
     username: ${DB_USERNAME:postgres}
@@ -33,11 +40,16 @@ spring:
 
 # Security / JWT Configuration
 jwt:
-  secret: ${JWT_SECRET:smartExpenseTrackerSuperSecretKeyForJwtAuthentication2026Secure}
+  secret: ${JWT_SECRET} # bắt buộc, chuỗi Base64 >= 32 byte
   expiration-ms: 86400000 # 24 hours
   refresh-expiration-ms: 2592000000 # 30 days
 
 # Gemini AI API Configuration
 gemini:
-  api-key: ${GEMINI_API_KEY:YOUR_GEMINI_API_KEY_HERE}
-  model: gemini-3.6-flash
+  api-key: ${GEMINI_API_KEY} # bắt buộc
+  model: ${GEMINI_MODEL:gemini-3.6-flash}
+
+# Tài khoản quản trị viên cho trang web admin (http://localhost:8080/admin/)
+admin:
+  email: ${ADMIN_EMAIL:admin@set.com}
+  password: ${ADMIN_PASSWORD:} # để trống thì không tạo tài khoản admin
