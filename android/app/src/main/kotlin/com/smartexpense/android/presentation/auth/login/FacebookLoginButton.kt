@@ -46,7 +46,10 @@ fun FacebookLoginButton(
     val context = LocalContext.current
     val configured = remember { isFacebookConfigured(context) }
 
-    val onClick: () -> Unit = if (configured) {
+    // Gán onClick trong từng nhánh (không dùng if làm biểu thức) để lambda cuối
+    // không bị Kotlin hiểu nhầm là trailing lambda của DisposableEffect.
+    val onClick: () -> Unit
+    if (configured) {
         val callbackManager = remember { CallbackManager.Factory.create() }
         val contract = remember(callbackManager) {
             LoginManager.getInstance().createLogInActivityResultContract(callbackManager, null)
@@ -73,9 +76,12 @@ fun FacebookLoginButton(
             })
             onDispose { loginManager.unregisterCallback(callbackManager) }
         }
-        { onBeforeLogin(); launcher.launch(listOf("public_profile", "email")) }
+        onClick = {
+            onBeforeLogin()
+            launcher.launch(listOf("public_profile", "email"))
+        }
     } else {
-        { onError("Chưa cấu hình Facebook App ID (res/values/facebook_auth.xml).") }
+        onClick = { onError("Chưa cấu hình Facebook App ID (res/values/facebook_auth.xml).") }
     }
 
     OutlinedButton(
