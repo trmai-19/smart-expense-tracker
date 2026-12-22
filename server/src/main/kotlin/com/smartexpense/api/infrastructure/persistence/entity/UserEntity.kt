@@ -34,9 +34,10 @@ class UserEntity(
     @Column(length = 20)
     var themeColor: String? = "#FFE600",
 
-    // columnDefinition có DEFAULT để khi Hibernate (ddl-auto: update) thêm cột mới
-    // vào bảng users đã có dữ liệu, các dòng cũ tự nhận giá trị mặc định.
-    @Column(name = "role", columnDefinition = "VARCHAR(20) DEFAULT 'USER'")
+    // Không dùng columnDefinition "VARCHAR(20) DEFAULT 'USER'": mỗi lần khởi động Hibernate
+    // sẽ cố ALTER lại cột và PostgreSQL báo lỗi cú pháp. Dòng cũ có role = NULL
+    // vẫn được UserMapper hiểu là USER.
+    @Column(name = "role", length = 20)
     var role: String? = "USER",
 
     @Column(name = "is_locked", columnDefinition = "BOOLEAN DEFAULT FALSE")

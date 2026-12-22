@@ -47,7 +47,12 @@ jwt:
 # Gemini AI API Configuration
 gemini:
   api-key: ${GEMINI_API_KEY} # bắt buộc
-  model: ${GEMINI_MODEL:gemini-3.6-flash}
+  model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+
+# Đăng nhập bằng Google: Web Client ID tạo trên Google Cloud Console (OAuth 2.0)
+# Để trống thì chức năng đăng nhập Google trả lỗi "chưa cấu hình", các chức năng khác vẫn chạy bình thường.
+google:
+  client-id: ${GOOGLE_CLIENT_ID:}
 
 # Tài khoản quản trị viên cho trang web admin (http://localhost:8080/admin/)
 admin:

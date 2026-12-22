@@ -29,6 +29,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.smartexpense.android.R
+import com.smartexpense.android.data.google.GoogleSignInHelper
+import kotlinx.coroutines.launch
 import com.smartexpense.android.di.ViewModelFactory
 import com.smartexpense.android.presentation.auth.AuthViewModel
 import com.smartexpense.android.presentation.util.ThemeManager
@@ -43,6 +45,7 @@ fun LoginScreen(
     authViewModel: AuthViewModel = viewModel(factory = ViewModelFactory.getInstance())
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val accentColor = LocalAccentColor.current
 
@@ -220,6 +223,57 @@ fun LoginScreen(
                         color = Background
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // ── Divider "hoặc" ────────────────────────────────────
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                HorizontalDivider(modifier = Modifier.weight(1f), color = OnSurfaceDim.copy(alpha = 0.3f))
+                Text(
+                    text = "  hoặc  ",
+                    color = OnSurfaceMuted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                HorizontalDivider(modifier = Modifier.weight(1f), color = OnSurfaceDim.copy(alpha = 0.3f))
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // ── Login with Google ─────────────────────────────────
+            // B1: Credential Manager hiện hộp chọn tài khoản Google, trả về ID token
+            // B2: gửi ID token lên server (POST /api/auth/google), nhận JWT của SET
+            // B3: authSuccess thay đổi -> LaunchedEffect ở trên lưu token và vào màn hình chính
+            OutlinedButton(
+                onClick = {
+                    focusManager.clearFocus()
+                    scope.launch {
+                        GoogleSignInHelper.getIdToken(context)
+                            .onSuccess { idToken -> authViewModel.loginWithGoogle(idToken) }
+                            .onFailure { authViewModel.showError(it.message ?: "Đăng nhập Google thất bại") }
+                    }
+                },
+                enabled = !isLoading,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = MaterialTheme.shapes.extraLarge,
+                border = androidx.compose.foundation.BorderStroke(1.dp, OnSurfaceDim.copy(alpha = 0.5f))
+            ) {
+                Text(
+                    text = "G",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = accentColor
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = "Tiếp tục với Google",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = OnSurface
+                )
             }
 
             Spacer(modifier = Modifier.height(40.dp))
